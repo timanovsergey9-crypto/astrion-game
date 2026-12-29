@@ -6,7 +6,7 @@ ASTRION is being developed around a first-person voxel-inspired sandbox: explore
 
 ## Prototypes
 
-- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with terrain, first-person movement, Android touch joystick and swipe-look, mobile action buttons, block mining/placement, wild-berry gathering, food and drinking-water needs, and local save for inventory/player position.
+- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with Android touch joystick and swipe-look, block mining/placement, stone deposits, starter crafting recipes, simple house/farm/well/apiary/wall construction, wandering villagers, occasional traveller arrivals, a basic happiness/voting prototype, animated bees, honey/wax and farm yields, food/water needs, and partial local saves.
 - **[Isometric technical prototype](./index.html)** — earlier Canvas prototype for basic movement, resource gathering and simple building.
 
 For the 3D test, open `prototype-3d.html` in a modern browser with internet access (Three.js loads from a free CDN). Desktop with mouse and keyboard is currently the best-supported way to play. This is an experimental technical build, not a finished game.
