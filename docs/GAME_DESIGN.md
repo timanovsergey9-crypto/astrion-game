@@ -74,18 +74,34 @@ Potential arrivals include travellers, merchants, craftspeople, families, refuge
 - Residents can contribute to construction and repair when assigned or when their own needs and goals lead them to do so.
 - Settlements should visibly grow from small camps into villages, towns and fortified cities.
 
-## First prototype
-The existing small browser prototype is a technical placeholder for testing basic interaction only. Its current isometric Canvas presentation is not the final visual or camera direction. The intended game direction is first-person and voxel-inspired; this is a substantial evolution and should be built incrementally.
+## First prototype — current implementation status
+The repository contains an early browser-based Three.js first-person voxel test (`prototype-3d.html`) alongside the older isometric Canvas experiment (`index.html`). The 3D test has Android-oriented touch controls: left virtual joystick, right-side swipe look, action buttons and a local save for some player data. Desktop keyboard/mouse support remains available. It is an experimental prototype, not a finished mobile game.
 
-Prototype milestones:
-1. First-person movement, camera look and a small editable test environment.
-2. Gathering, inventory, crafting and placing/removing basic blocks.
-3. Food, thirst and safe drinking water.
-4. Basic villagers with needs, schedules and simple autonomy.
-5. Homes, jobs, settlement supplies and happiness.
-6. Visitors, settlement growth and citizen governance/voting.
-7. Biomes, wildlife, bees and apiaries.
-8. Expanded building, combat and larger world simulation.
+Currently implemented in the 3D test:
+1. Small procedural block landscape, trees, a water pool and exposed stone outcrops.
+2. First-person movement, look, jumping, mining and block placement.
+3. Small resource inventory, food, thirst and health loop.
+4. Basic crafting recipes for planks, bread, a simple house, farm, well, apiary and stone wall.
+5. Basic villager characters that wander, plus occasional traveller arrivals, simple happiness changes and a rudimentary ruler vote.
+6. A simple apiary with animated bees and prototype honey/wax yields; farms periodically add food.
+7. Local browser storage for inventory, player position, some village data and structure metadata.
+
+Important limitations to fix before calling this playable release-ready:
+- Villager AI is placeholder wandering, not a full daily-life or independent house-building simulation.
+- Voting is a simple prototype mechanic, not yet a robust citizen-by-citizen election or actual player-role system.
+- Water is currently treated as drinkable at the test pool or a built well; filtering/boiling and water quality are not yet implemented.
+- Farming, apiaries, crafting and structures are simplified prototypes; bee colonies, seasons and complete production chains are not yet simulated.
+- Save data does not yet persist every mined/placed world block reliably across sessions.
+- The world currently has one small test biome, basic primitive visuals, no multiplayer and no production backend.
+
+Next milestones:
+1. Stabilise mobile controls, camera collision, performance and persistent world saves.
+2. Expand inventory, tools, crafting, resource deposits and building-piece placement.
+3. Implement usable farms, wells, water treatment, cooking and storage.
+4. Give each villager needs, schedules, jobs, relationships and autonomous home-building goals.
+5. Implement transparent citizen support, protests, elections and loss/return of leadership.
+6. Add multiple biomes, wildlife, flower ecosystems, bee colony care and apiary products.
+7. Expand settlement building, defence, combat and larger world simulation.
 
 ## Tactical and social systems
 - Combat, equipment, hostile creatures, defence and later player-led armies.
