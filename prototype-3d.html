@@ -22,10 +22,10 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d0);scene.fog=new THREE.Fog(0x9bc4d0,28,90);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d0);scene.fog=new THREE.Fog(0x9bc4d0,38,125);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);camera.position.set(0,2,7);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd8efff,0x596044,2));const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x596044,1.7));const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={grass:new THREE.MeshStandardMaterial({color:0x648b4e}),dirt:new THREE.MeshStandardMaterial({color:0x795b3e}),stone:new THREE.MeshStandardMaterial({color:0x858b89}),wood:new THREE.MeshStandardMaterial({color:0x8c633c}),leaves:new THREE.MeshStandardMaterial({color:0x315e39}),water:new THREE.MeshStandardMaterial({color:0x3f9fca,transparent:true,opacity:.8}),sand:new THREE.MeshStandardMaterial({color:0xc2ad79}),brick:new THREE.MeshStandardMaterial({color:0x9b7758})};
 const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[],ray=new THREE.Raycaster();let selected='dirt',locked=false,worldReady=false;const worldChanges=new Map();const isMobile=matchMedia('(max-width:650px)').matches;
 const key=(x,y,z)=>x+','+y+','+z;
@@ -39,8 +39,12 @@ for(let x=-SIZE;x<=SIZE;x++)for(let z=-SIZE;z<=SIZE;z++){
   const seed=Math.abs(x*17+z*31)%97;
   if(seed===0&&h>1&&Math.abs(x)>6&&Math.abs(z)>6){
     for(let y=h+1;y<h+5;y++)addBlock(x,y,z,'wood');
-    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=5;dy++)
-      if(Math.abs(dx)+Math.abs(dz)+(dy>3?1:0)<4.5)addBlock(x+dx,h+dy,z+dz,'leaves');
+    const tree=new THREE.Group();
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,4.4,8),new THREE.MeshStandardMaterial({color:0x684329,roughness:1}));
+    trunk.position.y=2.2;trunk.castShadow=true;tree.add(trunk);
+    for(let b=0;b<3;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,1.35,6),trunk.material);branch.position.set((b-1)*.25,2.4,0);branch.rotation.z=(b-1)*-.45;tree.add(branch)}
+    for(let crown=0;crown<5;crown++){const foliage=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:[0x315d36,0x3e7040,0x477b43][crown%3],roughness:1}));foliage.position.set((crown%2?-.48:.48),3.7+(crown===4?.65:0),(crown-2)*.24);foliage.scale.set(.95,crown===4?.9:1.05,.9);foliage.castShadow=true;tree.add(foliage)}
+    tree.position.set(x,h,z);scene.add(tree);
   }
   if(seed===7&&h>0){for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)addBlock(x+dx,h+1,z+dz,'stone');}
 }
