@@ -30,7 +30,7 @@ const mats={grass:new THREE.MeshStandardMaterial({color:0x648b4e}),dirt:new THRE
 const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[],ray=new THREE.Raycaster();let selected='dirt',locked=false,worldReady=false;const worldChanges=new Map();const isMobile=matchMedia('(max-width:650px)').matches;
 const key=(x,y,z)=>x+','+y+','+z;
 function addBlock(x,y,z,type,save=true){const id=key(x,y,z);if(blocks.has(id))return;const m=new THREE.Mesh(geo,mats[type]||mats.dirt);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);blockMeshes.push(m);if(worldReady&&save)worldChanges.set(id,{x,y,z,type});}
-function removeBlock(m){const d=m.userData,id=key(d.x,d.y,d.z);scene.remove(m);blocks.delete(id);const i=blockMeshes.indexOf(m);if(i>=0)blockMeshes.splice(i,1);if(worldReady)worldChanges.set(id,null);return d.type}
+function removeBlock(m){const d=m.userData,id=key(d.x,d.y,d.z);scene.remove(m);blocks.delete(id);const i=blockMeshes.indexOf(m);if(i>=0)blockMeshes.splice(i,1);if(worldReady)worldChanges.set(id,{x:d.x,y:d.y,z:d.z,type:null});return d.type}
 function heightAt(x,z){return Math.floor(1.3+Math.sin(x*.32)*.65+Math.cos(z*.27)*.55+Math.sin((x+z)*.18)*.5)}
 for(let x=-18;x<=18;x++)for(let z=-18;z<=18;z++){const h=heightAt(x,z);for(let y=0;y<=h;y++)addBlock(x,y,z,y===h?'grass':'dirt');if((Math.abs(x*13+z*7)%29===0)&&h>0){for(let y=h+1;y<h+4;y++)addBlock(x,y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=2;dy<=4;dy++)if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5)addBlock(x+dx,h+dy,z+dz,'leaves');}}
 for(let x=-5;x<=-2;x++)for(let z=-2;z<=2;z++){const h=heightAt(x,z);const surface=blocks.get(key(x,h,z));if(surface)removeBlock(surface);addBlock(x,h,z,'water');}
