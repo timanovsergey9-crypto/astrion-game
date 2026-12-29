@@ -24,7 +24,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d0);scene.fog=new THREE.Fog(0x9bc4d0,55,190);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);camera.position.set(0,2,7);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8efff,0x596044,2.0));const sun=new THREE.DirectionalLight(0xffe2b2,2.4);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={grass:new THREE.MeshStandardMaterial({color:0x648b4e}),dirt:new THREE.MeshStandardMaterial({color:0x795b3e}),stone:new THREE.MeshStandardMaterial({color:0x858b89}),wood:new THREE.MeshStandardMaterial({color:0x8c633c}),leaves:new THREE.MeshStandardMaterial({color:0x315e39}),water:new THREE.MeshStandardMaterial({color:0x3f9fca,transparent:true,opacity:.8}),sand:new THREE.MeshStandardMaterial({color:0xc2ad79}),brick:new THREE.MeshStandardMaterial({color:0x9b7758})};
 const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[],ray=new THREE.Raycaster();let selected='dirt',locked=false,worldReady=false;const worldChanges=new Map();const isMobile=matchMedia('(max-width:650px)').matches;
@@ -32,7 +32,7 @@ const key=(x,y,z)=>x+','+y+','+z;
 function addBlock(x,y,z,type,save=true){const id=key(x,y,z);if(blocks.has(id))return;const m=new THREE.Mesh(geo,mats[type]||mats.dirt);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);blocks.set(id,m);blockMeshes.push(m);if(worldReady&&save)worldChanges.set(id,{x,y,z,type});}
 function removeBlock(m){const d=m.userData,id=key(d.x,d.y,d.z);scene.remove(m);blocks.delete(id);const i=blockMeshes.indexOf(m);if(i>=0)blockMeshes.splice(i,1);if(worldReady)worldChanges.set(id,{x:d.x,y:d.y,z:d.z,type:null});return d.type}
 function heightAt(x,z){const n=Math.sin(x*.18)*1.1+Math.cos(z*.15)*.9+Math.sin((x+z)*.11)*.7+Math.sin(x*.41+z*.33)*.35;return Math.floor(2.2+n)}
-const SIZE=56;
+const SIZE=28;
 for(let x=-SIZE;x<=SIZE;x++)for(let z=-SIZE;z<=SIZE;z++){
   const h=heightAt(x,z);
   for(let y=0;y<=h;y++)addBlock(x,y,z,y===h?'grass':'dirt');
@@ -55,7 +55,7 @@ for(let x=-6;x<=-3;x++)for(let z=-3;z<=3;z++){
 }
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x536e45}));ground.rotation.x=-Math.PI/2;ground.position.y=-.52;scene.add(ground);worldReady=true;
 const spawnX=0,spawnZ=7,spawnY=heightAt(spawnX,spawnZ)+2.15;const player={pos:new THREE.Vector3(spawnX,spawnY,spawnZ),vel:new THREE.Vector3(),yaw:0,pitch:0,onGround:true};camera.position.copy(player.pos);
-const generatedChunks=new Set();for(let cx=-4;cx<=3;cx++)for(let cz=-4;cz<=3;cz++)generatedChunks.add(cx+','+cz);
+const generatedChunks=new Set();for(let cx=-1;cx<=0;cx++)for(let cz=-1;cz<=0;cz++)generatedChunks.add(cx+','+cz);
 function generateWorldChunk(cx,cz){
  const id=cx+','+cz;if(generatedChunks.has(id))return;generatedChunks.add(id);
  for(let lx=0;lx<16;lx++)for(let lz=0;lz<16;lz++){const x=cx*16+lx,z=cz*16+lz,h=heightAt(x,z),seed=Math.abs(x*17+z*31)%97;
