@@ -1,41 +1,105 @@
 # ASTRION — First Kingdom: Game Design
 
 ## Vision
-A realistic isometric open-world fantasy civilization game in which the player is simultaneously an adventurer, a builder and a commander. The game begins in a medieval fantasy setting and can eventually evolve into industrial, technological and interstellar eras.
+ASTRION is an original first-person open-world voxel-inspired fantasy survival and civilization game. It combines the freedom to explore, mine, craft and build with a living settlement simulation: autonomous inhabitants, homes, professions, happiness, trade, leadership and castle governance. Minecraft is a reference for the intuitive first-person sandbox loop, not a source to copy: ASTRION must have its own world, art direction, creatures, materials, systems and identity.
+
+The long-term world can evolve from medieval kingdoms through industry and advanced technology to galactic civilizations.
+
+## Camera and world
+- First-person camera as the primary view, with free mouse/look control.
+- A continuous explorable world with editable terrain and placeable building pieces/blocks.
+- Distinctive, detailed voxel-inspired visuals with original materials, architecture, vegetation, creatures and effects.
+- Core interactions: walk, run, jump, swim, gather, mine, craft, build, farm, hunt, trade and explore.
+- Optional third-person camera may be considered later, but is not the primary design.
 
 ## Core pillars
-- **Open world:** one continuous explorable region, not a menu of disconnected levels.
-- **Hybrid control:** directly control a hero, build a settlement and command units.
-- **Living settlement:** inhabitants, workers, supply chains and visible construction.
-- **Tactical warfare:** small encounters grow into army battles and castle sieges.
-- **Readable realism:** detailed environments and materials while keeping units and interactable objects easy to read.
+- **Survival sandbox:** gather, craft, build, eat and drink; explore caves and wilderness.
+- **Living settlement:** inhabitants have individual needs, routines, relationships, goals and independent progression.
+- **Player freedom:** build a home, village, fortified town or castle and shape the surrounding land.
+- **Civic simulation:** happiness, trust, public order, leadership and the possibility of a citizen vote to remove an unpopular ruler.
+- **Ecology and production:** farming, animals, bees, apiaries, natural resources and production chains.
+- **Exploration:** biomes, caves, ruins, rare resources, travelling visitors and discoveries.
 
 ## First region: Eldaria
-A broad valley containing a starting settlement, ruined keep, forests, rocky highlands, a trade route and a hostile frontier. The initial prototype uses a compact procedural map as a systems test.
+A large fantasy region with forests, meadows, rivers, lakes, mountains, caves, wetlands and other biomes. The first playable area should be compact enough to build and test the core loop, then expand through additional regions.
 
 ## Main gameplay loop
-Explore → gather → build → produce → recruit → defend → unlock new territory.
+Explore → gather resources → craft tools → secure food and drinking water → build shelter → attract inhabitants → establish production → grow a settlement → govern and defend it → explore further.
+
+## Survival: resources, food and water
+- Gather wood, stone, soil, clay, sand, ores, fuel, fibres, plants and other world materials.
+- Mine and process copper, iron, precious metals and rare materials as progression unlocks.
+- Food sources include farming, orchards, gathering, hunting, fishing, animal husbandry and bee products.
+- Food has meaningful uses: eating, cooking, preserving, trading and supplying inhabitants.
+- The player and inhabitants need safe drinking water. Water can be collected from suitable sources and made potable using appropriate early-game methods such as boiling, filtering or later infrastructure.
+- Water sources differ in reliability and quality. Dirty or unsafe water should carry a clear risk; the game should communicate this fairly rather than punish players without warning.
+- Settlements need dependable food and water storage and distribution.
+
+## Bees and apiaries
+- Bees inhabit suitable flowering biomes and can be discovered in the wild.
+- Players can carefully collect or establish colonies and build apiaries.
+- Bees need flowers, suitable habitat and seasonal care.
+- Apiaries produce honey and wax; these can be eaten, crafted, used in trade and developed into further products.
+- Healthy habitats and nearby flowers improve colony productivity. Bees are part of the living ecosystem, not just a resource node.
+
+## Autonomous inhabitants
+Every inhabitant is an individual simulated character with:
+- Name, age, personality, skills, occupation and personal inventory/property.
+- Needs such as food, safe drinking water, shelter, rest, safety and social contact.
+- Happiness, health, trust in the ruler and relationships with other inhabitants.
+- Daily routines: work, travel, rest, socialise, trade, learn and contribute to the settlement.
+- Long-term goals and the ability to improve skills and change occupation.
+
+### Housing and self-development
+- The player can designate settlement areas and provide basic infrastructure, but inhabitants should not need micromanagement for every action.
+- Homeless newcomers can seek materials, choose a suitable plot and build or improve their own home when resources and permissions allow.
+- Inhabitants can save resources, establish workshops, become skilled specialists and gradually improve their living conditions.
+- Construction must respect land ownership, safety, available materials and settlement rules.
+
+### Travellers and newcomers
+Potential arrivals include travellers, merchants, craftspeople, families, refugees and people who have lost their way. They may request shelter, work or permission to settle. The player can welcome or turn them away. New arrivals have individual skills, needs and motivations; they are not guaranteed to be beneficial.
+
+## Happiness, legitimacy and elections
+- Happiness is influenced by reliable food and water, housing, safety, work conditions, taxes, fairness, access to services, freedom and community relationships.
+- Low happiness can reduce productivity, increase disputes, cause people to leave or trigger organised demands for change.
+- In a town or castle settlement, eligible inhabitants can initiate a vote to remove the player from leadership when dissatisfaction and loss of trust become severe.
+- Voting should be based on simulated citizen opinions, public support and transparent rules, not a random event.
+- If the player loses, they lose the ruler role and its privileges, but should be able to remain in the world as an ordinary inhabitant, seek support, negotiate or attempt to regain leadership through legitimate play.
+- The player can improve legitimacy by listening to requests, maintaining supplies, protecting residents and governing fairly.
+
+## Building and settlements
+- Free placement and construction using blocks, structural pieces and decorative components.
+- Build shelters, houses, farms, wells, cisterns, roads, bridges, workshops, markets, walls, towers, gates, keeps and castles.
+- Buildings have practical functions, material requirements, durability and upgrade paths.
+- Residents can contribute to construction and repair when assigned or when their own needs and goals lead them to do so.
+- Settlements should visibly grow from small camps into villages, towns and fortified cities.
 
 ## First prototype
-- Isometric Canvas renderer.
-- Hero movement and camera centering.
-- Resource nodes and gathering.
-- Basic building placement and costs.
-- Local save/load in browser storage.
+The existing small browser prototype is a technical placeholder for testing basic interaction only. Its current isometric Canvas presentation is not the final visual or camera direction. The intended game direction is first-person and voxel-inspired; this is a substantial evolution and should be built incrementally.
 
-## Planned systems
-- Collision and pathfinding.
-- Build placement preview, construction progress and worker behavior.
-- Population, food consumption, production and trade.
-- Hero classes, equipment, abilities, quests and dungeons.
-- Unit formations, orders, morale, siege equipment and destructible defenses.
-- Cloud saves and multiplayer only after a stable single-player game loop.
+Prototype milestones:
+1. First-person movement, camera look and a small editable test environment.
+2. Gathering, inventory, crafting and placing/removing basic blocks.
+3. Food, thirst and safe drinking water.
+4. Basic villagers with needs, schedules and simple autonomy.
+5. Homes, jobs, settlement supplies and happiness.
+6. Visitors, settlement growth and citizen governance/voting.
+7. Biomes, wildlife, bees and apiaries.
+8. Expanded building, combat and larger world simulation.
 
-## Four eras
-1. Kingdoms — castles, farming, mining, trade, steel, magic.
+## Tactical and social systems
+- Combat, equipment, hostile creatures, defence and later player-led armies.
+- Trade and relationships between settlements.
+- Castle sieges and territorial conflict are later milestones, not prerequisites for the first survival prototype.
+
+## Four long-term eras
+1. Kingdoms — villages, castles, farming, mining, trade, steel and fantasy discoveries.
 2. Industry — workshops, engines, railways and airships.
 3. Technology — advanced energy, robotics and orbital infrastructure.
 4. Galactic Empires — colonies, fleets and interplanetary conflict.
 
-## Constraints
-The project starts with a zero-budget approach. Use original or properly licensed assets, free tooling and static hosting where practical. Do not promise MMO-scale concurrency until server architecture, hosting cost and load testing have been proven.
+## Constraints and originality
+- Start with a zero-budget approach, using free tooling and properly licensed or original assets.
+- Do not copy Minecraft's textures, branding, characters, sounds, code or distinctive proprietary content. Use the first-person block sandbox as a broad genre reference while creating original ASTRION content.
+- Build a fun, stable single-player experience first. Multiplayer is a later goal after simulation, networking, server architecture, hosting cost and load testing are proven.
+- Be honest about prototype scope and technical limitations; do not describe an early demo as a finished MMO.
