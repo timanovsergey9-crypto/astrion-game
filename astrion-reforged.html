@@ -10,7 +10,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bbbc1);scene.fog=new THREE.Fog(0x9bbbc1,65,210);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x596047,1.65));const sun=new THREE.DirectionalLight(0xffe0b0,2.1);sun.position.set(-45,75,30);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
