@@ -6,10 +6,10 @@ ASTRION is being developed around a first-person voxel-inspired sandbox: explore
 
 ## Prototypes
 
-- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with Android touch joystick and swipe-look, block mining/placement, stone deposits, starter crafting recipes, simple house/farm/well/apiary/wall construction, wandering villagers, occasional traveller arrivals, a basic happiness/voting prototype, animated bees, honey/wax and farm yields, food/water needs, and partial local saves.
+- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with Android touch joystick and swipe-look, block mining/placement, stone deposits, starter crafting recipes, simple house/farm/well/apiary/wall construction, wandering villagers, occasional traveller arrivals, a basic happiness/voting prototype, animated bees, honey/wax and farm yields, food/water needs, and local saves for player data, settlement structures and world block changes, plus periodic autosave.
 - **[Isometric technical prototype](./index.html)** — earlier Canvas prototype for basic movement, resource gathering and simple building.
 
-For the 3D test, open `prototype-3d.html` in a modern browser with internet access (Three.js loads from a free CDN). Desktop with mouse and keyboard is currently the best-supported way to play. This is an experimental technical build, not a finished game.
+For the 3D test, open `prototype-3d.html` in a modern browser with internet access (Three.js loads from a free CDN). The prototype includes Android touch controls; desktop mouse and keyboard are also supported. Browser performance varies by device. This is an experimental technical build, not a finished game.
 
 ## Planned core systems
 
@@ -30,4 +30,4 @@ Kingdoms → Industry → Technology → Galactic Empires.
 
 Build a fun, stable single-player experience first. Multiplayer is a later milestone after the world simulation and server architecture are proven. The project is zero-budget for now and must use original or properly licensed assets. Do not copy Minecraft's branding, textures, sounds, characters or code.
 
-**Status:** early prototypes only. No multiplayer, online accounts, server saves, finished art, or commercial release features yet.
+**Status:** early prototypes only. The 3D test now records mined/placed block changes in local browser storage and autosaves periodically. Saves stay on the same browser/device; there are no cloud/server saves, multiplayer, online accounts, finished art, or commercial release features yet.
