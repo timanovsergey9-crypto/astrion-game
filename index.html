@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a22"><title>ASTRION — First Kingdom</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(13,23,29,.92);--line:#52616a;--gold:#e5bd75}
+*{box-sizing:border-box}body{margin:0;background:#101a22;color:#eef2ed;font:14px/1.4 system-ui,Segoe UI,sans-serif;overflow:hidden}
+#game{display:block;width:100vw;height:100dvh;background:#263b39;touch-action:none}
+.top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid #53616a;border-radius:12px;padding:9px 12px;box-shadow:0 8px 24px #0007;backdrop-filter:blur(8px)}
+.brand{font-weight:850;letter-spacing:2px;color:#e8c88d}.sub{font-size:10px;color:#aab8b6;letter-spacing:1.5px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;font-weight:650}.stats span{white-space:nowrap}.stats b{color:#f0d39a;margin-right:4px}
+.bottom{position:fixed;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:end;gap:8px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.btn{border:1px solid #718087;background:#17262d;color:#f2eee4;border-radius:9px;padding:10px 12px;font-weight:650;cursor:pointer;box-shadow:0 3px 8px #0005}.btn:active{transform:translateY(1px)}.btn.primary{background:#806039;border-color:#d6b77c}.btn:disabled{opacity:.45}
+.help{max-width:290px;color:#d0d9d4;font-size:12px}.toast{position:fixed;top:82px;left:50%;transform:translateX(-50%);background:#101b20ed;border:1px solid #9a845e;border-radius:10px;padding:9px 14px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:18px}.modal.open{display:grid}.sheet{width:min(440px,100%);background:#14232a;border:1px solid #718087;border-radius:16px;padding:18px;box-shadow:0 20px 60px #0009}.sheet h2{margin:0 0 8px;color:#e8c88d}.builds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.build{padding:12px;text-align:left;background:#20323a;border:1px solid #536a70;color:#f1eee5;border-radius:10px}.build small{display:block;color:#aebbb7;margin-top:4px}.close{float:right}.hint{color:#b5c3bf;font-size:12px;margin-top:12px}
+@media(max-width:650px){.top{flex-direction:column;align-items:flex-start}.stats{gap:8px;font-size:12px}.bottom{align-items:stretch;flex-direction:column-reverse}.help{max-width:none}.actions{justify-content:space-between}.btn{padding:9px 10px;font-size:12px}}
+</style></head>
+<body>
+<canvas id="game" aria-label="Игровой мир ASTRION"></canvas>
+<div class="top"><div class="panel"><div class="brand">ASTRION</div><div class="sub">FIRST KINGDOM · ELDARIA</div></div><div class="panel stats"><span><b>◆</b><i id="wood">40</i></span><span><b>⬟</b><i id="stone">25</i></span><span><b>✦</b><i id="gold">100</i></span><span><b>♟</b><i id="food">60</i></span></div></div>
+<div class="bottom"><div class="panel help" id="status">Эльдария. Исследуй долину, собирай ресурсы и восстанови поселение.</div><div class="actions"><button class="btn" id="center">◎ Герой</button><button class="btn" id="gather">⛏ Собрать</button><button class="btn primary" id="build">＋ Строить</button><button class="btn" id="save">Сохранить</button></div></div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="sheet"><button class="btn close" id="close">Закрыть</button><h2>Строительство</h2><p>Выбери здание. Оно появится рядом с героем.</p><div class="builds">
+<button class="build" data-type="house">⌂ Жилой дом<small>15 дерева · 5 камня</small></button>
+<button class="build" data-type="farm">♧ Ферма<small>12 дерева · 4 камня</small></button>
+<button class="build" data-type="lumber">⚒ Лесопилка<small>20 дерева · 8 камня</small></button>
+<button class="build" data-type="barracks">⚔ Казармы<small>25 дерева · 20 камня</small></button>
+</div><div class="hint">Совет: подойди к деревьям или каменным выходам и нажми «Собрать».</div></div></div>
+<script>
+(()=>{
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
+const ui=id=>document.getElementById(id);let W=0,H=0,dpr=1;
+const mapW=19,mapH=19,tileW=76,tileH=38;
+let state={wood:40,stone:25,gold:100,food:60,hero:{x:9,y:10},buildings:[],trees:[],rocks:[],tick:0};
+let keys={},toastTimer;
+for(let y=0;y<mapH;y++)for(let x=0;x<mapW;x++){let r=Math.sin(x*12.989+y*78.233)*43758.5453;r=r-Math.floor(r);if(r>.91&&Math.hypot(x-9,y-10)>3)state.trees.push({x,y});else if(r<.045&&Math.hypot(x-9,y-10)>3)state.rocks.push({x,y});}
+const iso=(x,y)=>({x:(x-y)*tileW/2,y:(x+y)*tileH/2});
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function project(x,y){let p=iso(x,y),c=iso(state.hero.x,state.hero.y);return{x:W/2+p.x-c.x,y:H/2+p.y-c.y+35}}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function ellipse(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
+function tile(x,y){let p=project(x,y);let n=Math.sin(x*4.3+y*7.1)*.5+.5;poly([{x:p.x,y:p.y},{x:p.x+38,y:p.y+19},{x:p.x,y:p.y+38},{x:p.x-38,y:p.y+19}],n>.5?'#60745a':'#586d55','#71806a');if((x+y)%5===0){ellipse(p.x-12,p.y+9,2,1,'#a4a17a');ellipse(p.x+13,p.y+19,1.8,1,'#9b9b76')}}
+function tree(o){let p=project(o.x,o.y);ellipse(p.x,p.y+12,17,7,'#263b30');ctx.fillStyle='#66513b';ctx.fillRect(p.x-3,p.y-17,6,24);ellipse(p.x,p.y-28,16,19,'#244b37');ellipse(p.x-9,p.y-34,10,12,'#315d40');ellipse(p.x+9,p.y-37,10,13,'#376746');ellipse(p.x-3,p.y-42,9,10,'#3f7049')}
+function rock(o){let p=project(o.x,o.y);ellipse(p.x,p.y+12,17,6,'#293631');poly([{x:p.x-15,y:p.y+4},{x:p.x-8,y:p.y-13},{x:p.x+5,y:p.y-19},{x:p.x+17,y:p.y-5},{x:p.x+13,y:p.y+8}], '#777d78','#a6aaa0');poly([{x:p.x-8,y:p.y-13},{x:p.x+5,y:p.y-19},{x:p.x+4,y:p.y-3},{x:p.x-5,y:p.y+1}], '#a3a79d')}
+function building(b){let p=project(b.x,b.y);ellipse(p.x,p.y+14,25,9,'#26352e');if(b.type==='house'||b.type==='lumber'){poly([{x:p.x-19,y:p.y-4},{x:p.x,y:p.y+6},{x:p.x+19,y:p.y-4},{x:p.x,y:p.y-14}], '#9a7954');poly([{x:p.x-18,y:p.y-5},{x:p.x,y:p.y-25},{x:p.x+19,y:p.y-5},{x:p.x,y:p.y+5}], '#b6a17c','#594a39');poly([{x:p.x-22,y:p.y-6},{x:p.x,y:p.y-31},{x:p.x+22,y:p.y-6},{x:p.x,y:p.y+1}], '#704b3a','#45392f');ctx.fillStyle='#302c29';ctx.fillRect(p.x-4,p.y-10,8,15)}else if(b.type==='farm'){poly([{x:p.x-25,y:p.y+2},{x:p.x,y:p.y+13},{x:p.x+25,y:p.y+2},{x:p.x,y:p.y-9}], '#8b744b');for(let i=-2;i<=2;i++) {ctx.strokeStyle='#c2a15b';ctx.beginPath();ctx.moveTo(p.x+i*7,p.y+1);ctx.lineTo(p.x+i*7+6,p.y+5);ctx.stroke()}}else{poly([{x:p.x-23,y:p.y+3},{x:p.x,y:p.y+15},{x:p.x+23,y:p.y+3},{x:p.x,y:p.y-9}], '#81796a');poly([{x:p.x-20,y:p.y-7},{x:p.x-14,y:p.y-28},{x:p.x+12,y:p.y-28},{x:p.x+20,y:p.y-7}], '#777e7a','#343e3b');ctx.fillStyle='#313b3a';ctx.fillRect(p.x-5,p.y-19,10,25)}}
+function hero(){let p=project(state.hero.x,state.hero.y);ellipse(p.x,p.y+11,12,5,'#18251f');ctx.fillStyle='#c7b18b';ctx.fillRect(p.x-5,p.y-21,10,18);ellipse(p.x,p.y-25,7,7,'#d7bd93');ctx.fillStyle='#435f70';ctx.fillRect(p.x-8,p.y-20,16,17);ctx.strokeStyle='#d5dce0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x+8,p.y-18);ctx.lineTo(p.x+16,p.y-31);ctx.stroke();ctx.fillStyle='#d6b77c';ctx.fillRect(p.x-7,p.y-32,14,4)}
+function draw(){ctx.clearRect(0,0,W,H);let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#354b4a');grad.addColorStop(1,'#182b2a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+for(let s=0;s<mapW+mapH;s++)for(let x=0;x<mapW;x++){let y=s-x;if(y>=0&&y<mapH)tile(x,y)}
+let items=[...state.trees.map(o=>({...o,k:'tree'})),...state.rocks.map(o=>({...o,k:'rock'})),...state.buildings.map(o=>({...o,k:'building'})),{...state.hero,k:'hero'}].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+items.forEach(o=>o.k==='tree'?tree(o):o.k==='rock'?rock(o):o.k==='building'?building(o):hero());
+requestAnimationFrame(draw)}
+function say(t){ui('status').textContent=t;ui('toast').textContent=t;ui('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui('toast').classList.remove('show'),2100)}
+function update(){['wood','stone','gold','food'].forEach(k=>ui(k).textContent=state[k])}
+function near(arr){return arr.find(o=>Math.hypot(o.x-state.hero.x,o.y-state.hero.y)<2.1)}
+ui('gather').onclick=()=>{let t=near(state.trees);if(t){state.trees.splice(state.trees.indexOf(t),1);state.wood+=8;say('Собрано: +8 древесины')}else{let r=near(state.rocks);if(r){state.rocks.splice(state.rocks.indexOf(r),1);state.stone+=6;say('Добыто: +6 камня')}else say('Подойди ближе к дереву или камню.') }update()};
+ui('build').onclick=()=>ui('modal').classList.add('open');ui('close').onclick=()=>ui('modal').classList.remove('open');
+document.querySelectorAll('.build').forEach(btn=>btn.onclick=()=>{let type=btn.dataset.type,cost={house:[15,5],farm:[12,4],lumber:[20,8],barracks:[25,20]}[type];if(state.wood<cost[0]||state.stone<cost[1]){say('Недостаточно ресурсов для строительства.');return}let x=Math.max(1,Math.min(mapW-2,Math.round(state.hero.x+1))),y=Math.max(1,Math.min(mapH-2,Math.round(state.hero.y+1)));if(state.buildings.some(b=>b.x===x&&b.y===y)){say('Это место уже занято.');return}state.wood-=cost[0];state.stone-=cost[1];state.buildings.push({x,y,type});ui('modal').classList.remove('open');say('Построено: '+btn.textContent.split('⌂')[1]?.split('⚒')[0]?.split('♧')[0]?.split('⚔')[0]||'здание');update()});
+ui('center').onclick=()=>say('Герой находится в центре долины.');
+ui('save').onclick=()=>{localStorage.setItem('astrion-save',JSON.stringify(state));say('Прогресс сохранён на этом устройстве.')};
+try{let saved=localStorage.getItem('astrion-save');if(saved){let data=JSON.parse(saved);if(data.hero&&Array.isArray(data.buildings)){state={...state,...data};update();say('Сохранённый мир загружен.')}}}catch(e){}
+function move(dx,dy){let x=state.hero.x+dx,y=state.hero.y+dy;if(x<1||y<1||x>mapW-2||y>mapH-2)return;state.hero.x=x;state.hero.y=y}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();if(k==='w'||k==='arrowup')move(0,-1);if(k==='s'||k==='arrowdown')move(0,1);if(k==='a'||k==='arrowleft')move(-1,0);if(k==='d'||k==='arrowright')move(1,0)}});
+let touch=null;canvas.addEventListener('pointerdown',e=>{touch={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',e=>{if(!touch)return;let dx=e.clientX-touch.x,dy=e.clientY-touch.y;if(Math.hypot(dx,dy)>18){if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy>0?1:-1)}else{let rect=canvas.getBoundingClientRect(),sx=e.clientX-W/2,sy=e.clientY-H/2-35;let gx=(sx/(tileW/2)+sy/(tileH/2))/2+state.hero.x,gy=(sy/(tileH/2)-sx/(tileW/2))/2+state.hero.y;let x=Math.round(gx),y=Math.round(gy);if(Math.abs(x-state.hero.x)<=3&&Math.abs(y-state.hero.y)<=3){state.hero.x=Math.max(1,Math.min(mapW-2,x));state.hero.y=Math.max(1,Math.min(mapH-2,y))}}touch=null});
+draw();update();
+})();
+</script></body></html>
