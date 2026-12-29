@@ -1,26 +1,33 @@
 # ASTRION — First Kingdom
 
-**Original open-world fantasy civilization game by TIMANOV.**
+**Original open-world fantasy survival and civilization game by TIMANOV.**
 
-ASTRION combines three connected styles of play: action RPG exploration, settlement building inspired by classic city/ castle simulators, and tactical army command.
+ASTRION is being developed around a first-person voxel-inspired sandbox: explore, mine, craft, build and survive, then grow a settlement with autonomous inhabitants, professions, happiness, trade and civic governance. Its world, art, materials, creatures and systems are original.
 
-## Play the prototype
-Open **[index.html](./index.html)** in a modern browser. No installation, build step, external libraries, paid services or API keys are required.
+## Prototypes
 
-## Current prototype features
-- Procedurally drawn isometric valley of Eldaria.
-- Hero movement with **WASD / arrow keys**; on touch screens, swipe or tap nearby ground.
-- Resource gathering from trees and stone outcrops.
-- Basic construction: houses, farms, lumber yards and barracks.
-- Resource costs and local browser saving.
+- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with terrain, first-person movement, block mining/placement, a small resource inventory, food and drinking-water needs.
+- **[Isometric technical prototype](./index.html)** — earlier Canvas prototype for basic movement, resource gathering and simple building.
 
-## Roadmap
-1. Improve the isometric world, art direction, terrain and camera.
-2. Add collision, pathfinding and building placement previews.
-3. Add construction stages, workers, residents and production chains.
-4. Add quests, enemies, hero skills, combat and army command.
-5. Expand Eldaria and introduce the Industry, Technology and Galactic eras.
-6. Only after the core game is fun: add accounts, server saves and multiplayer.
+For the 3D test, open `prototype-3d.html` in a modern browser with internet access (Three.js loads from a free CDN). Desktop with mouse and keyboard is currently the best-supported way to play. This is an experimental technical build, not a finished game.
 
-## Important scope note
-This is an early playable prototype, **not a finished MMORPG**. Current visuals are procedural Canvas drawings; saving is local to the current browser. There are no online accounts, multiplayer servers, 3D asset packs or monetization systems yet.
+## Planned core systems
+
+1. First-person exploration, editable terrain, gathering, inventory and crafting.
+2. Food, safe drinking water, farming, hunting, fishing and cooking.
+3. Biomes, wildlife, caves, ores, bees, apiaries, honey and wax.
+4. Autonomous villagers with needs, schedules, skills, relationships and personal goals.
+5. Newcomers and travellers who may settle, find work and build their own homes.
+6. Player-built villages, towns, walls, towers and castles.
+7. Happiness, taxes, public trust, protests and citizen votes that can remove an unpopular ruler.
+8. Trade, defence, combat and later player-led armies.
+
+## Long-term eras
+
+Kingdoms → Industry → Technology → Galactic Empires.
+
+## Development approach
+
+Build a fun, stable single-player experience first. Multiplayer is a later milestone after the world simulation and server architecture are proven. The project is zero-budget for now and must use original or properly licensed assets. Do not copy Minecraft's branding, textures, sounds, characters or code.
+
+**Status:** early prototypes only. No multiplayer, online accounts, server saves, finished art, or commercial release features yet.
