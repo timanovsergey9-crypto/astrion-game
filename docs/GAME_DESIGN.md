@@ -84,6 +84,8 @@ Currently implemented in the 3D test:
 4. Basic crafting recipes for planks, bread, a simple house, farm, well, apiary and stone wall.
 5. Basic villager characters that wander, plus occasional traveller arrivals, simple happiness changes and a rudimentary ruler vote.
 6. A simple apiary with animated bees and prototype honey/wax yields; farms periodically add food.
+8. Prototype wildlife: deer, rabbits and boars roam, flee from the player and can be hunted for food and hides.
+9. A continuous day/night lighting and sky-colour cycle.
 7. Local browser storage for inventory, player position, village data, structure metadata and mined/placed block changes; periodic autosave and save-on-background/page-exit.
 
 Important limitations to fix before calling this playable release-ready:
@@ -100,7 +102,7 @@ Next milestones:
 3. Implement usable farms, wells, water treatment, cooking and storage.
 4. Give each villager needs, schedules, jobs, relationships and autonomous home-building goals.
 5. Implement transparent citizen support, protests, elections and loss/return of leadership.
-6. Add multiple biomes, wildlife, flower ecosystems, bee colony care and apiary products.
+6. Expand multiple biomes, wildlife species, animal behaviour, flower ecosystems, bee colony care and apiary products.
 7. Expand settlement building, defence, combat and larger world simulation.
 
 ## Tactical and social systems
