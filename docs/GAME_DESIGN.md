@@ -84,18 +84,18 @@ Currently implemented in the 3D test:
 4. Basic crafting recipes for planks, bread, a simple house, farm, well, apiary and stone wall.
 5. Basic villager characters that wander, plus occasional traveller arrivals, simple happiness changes and a rudimentary ruler vote.
 6. A simple apiary with animated bees and prototype honey/wax yields; farms periodically add food.
-7. Local browser storage for inventory, player position, some village data and structure metadata.
+7. Local browser storage for inventory, player position, village data, structure metadata and mined/placed block changes; periodic autosave and save-on-background/page-exit.
 
 Important limitations to fix before calling this playable release-ready:
 - Villager AI is placeholder wandering, not a full daily-life or independent house-building simulation.
 - Voting is a simple prototype mechanic, not yet a robust citizen-by-citizen election or actual player-role system.
 - Water is currently treated as drinkable at the test pool or a built well; filtering/boiling and water quality are not yet implemented.
 - Farming, apiaries, crafting and structures are simplified prototypes; bee colonies, seasons and complete production chains are not yet simulated.
-- Save data does not yet persist every mined/placed world block reliably across sessions.
+- World changes are stored locally as block additions/removals, but saves are device/browser-specific, have not yet been stress-tested for very large builds, and are not synchronised to a server.
 - The world currently has one small test biome, basic primitive visuals, no multiplayer and no production backend.
 
 Next milestones:
-1. Stabilise mobile controls, camera collision, performance and persistent world saves.
+1. Stress-test mobile controls, camera collision, performance and persistent world saves; add save export/import and recovery safeguards.
 2. Expand inventory, tools, crafting, resource deposits and building-piece placement.
 3. Implement usable farms, wells, water treatment, cooking and storage.
 4. Give each villager needs, schedules, jobs, relationships and autonomous home-building goals.
