@@ -121,10 +121,10 @@ function makeVillager(x,z){const g=new THREE.Group();const body=new THREE.Mesh(n
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;streamWorld();const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));let dir=new THREE.Vector3();if(keys.w||keys.arrowup)dir.add(forward);if(keys.s||keys.arrowdown)dir.sub(forward);if(keys.d||keys.arrowright)dir.add(right);if(keys.a||keys.arrowleft)dir.sub(right);if(isMobile){dir.addScaledVector(forward,-joy.y);dir.addScaledVector(right,joy.x)}if(dir.lengthSq())dir.normalize().multiplyScalar(5.2*dt);
 function solidAt(x,y,z){const b=blocks.get(key(Math.round(x),Math.round(y),Math.round(z)));return b&&b.userData.type!=='water'&&b.userData.type!=='leaves';}
 const next=player.pos.clone().add(dir);
-const r=0.32, head=1.55, feet=0.2;
+const r=0.32, head=1.55, feet=1.7;
 let blocked=false;
 for(let ox=-r;ox<=r;ox+=r)for(let oz=-r;oz<=r;oz+=r)
-  if(solidAt(next.x+ox,player.pos.y-feet,next.z+oz)||solidAt(next.x+ox,player.pos.y+0.6,next.z+oz)||solidAt(next.x+ox,player.pos.y+head*0.7,next.z+oz))blocked=true;
+  if(solidAt(next.x+ox,player.pos.y-0.75,next.z+oz)||solidAt(next.x+ox,player.pos.y+0.6,next.z+oz)||solidAt(next.x+ox,player.pos.y+head*0.7,next.z+oz))blocked=true;
 if(!blocked)player.pos.add(dir);
 player.vel.y-=18*dt;
 if((keys[' ']||keys.space)&&player.onGround){player.vel.y=7.2;player.onGround=false}
