@@ -82,14 +82,14 @@ Currently implemented in the 3D test:
 2. First-person movement, look, jumping, mining and block placement.
 3. Small resource inventory, food, thirst and health loop.
 4. Basic crafting recipes for planks, bread, a simple house, farm, well, apiary and stone wall.
-5. Basic villager characters that wander, plus occasional traveller arrivals, simple happiness changes and a rudimentary ruler vote.
+5. Villager prototype with simple job labels, home locations, hunger/thirst meters, daytime work targets and night-time return-home behaviour; occasional traveller arrivals, simple happiness changes and a rudimentary ruler vote.
 6. A simple apiary with animated bees and prototype honey/wax yields; farms periodically add food.
 8. Prototype wildlife: deer, rabbits and boars roam, flee from the player and can be hunted for food and hides.
 9. A continuous day/night lighting and sky-colour cycle.
 7. Local browser storage for inventory, player position, village data, structure metadata and mined/placed block changes; periodic autosave and save-on-background/page-exit.
 
 Important limitations to fix before calling this playable release-ready:
-- Villager AI is placeholder wandering, not a full daily-life or independent house-building simulation.
+- Villager AI now has an early day/night routine and basic needs/job targets, but it is still a lightweight prototype: no pathfinding, real work output, family/relationship simulation, autonomous construction or individual vote model yet.
 - Voting is a simple prototype mechanic, not yet a robust citizen-by-citizen election or actual player-role system.
 - Water is currently treated as drinkable at the test pool or a built well; filtering/boiling and water quality are not yet implemented.
 - Farming, apiaries, crafting and structures are simplified prototypes; bee colonies, seasons and complete production chains are not yet simulated.
@@ -98,12 +98,13 @@ Important limitations to fix before calling this playable release-ready:
 
 Next milestones:
 1. Stress-test mobile controls, camera collision, performance and persistent world saves; add save export/import and recovery safeguards.
-2. Expand inventory, tools, crafting, resource deposits and building-piece placement.
-3. Implement usable farms, wells, water treatment, cooking and storage.
-4. Give each villager needs, schedules, jobs, relationships and autonomous home-building goals.
-5. Implement transparent citizen support, protests, elections and loss/return of leadership.
-6. Expand multiple biomes, wildlife species, animal behaviour, flower ecosystems, bee colony care and apiary products.
-7. Expand settlement building, defence, combat and larger world simulation.
+2. Expand villager simulation with navigation around obstacles, real profession outputs, personal inventories, families and autonomous construction.
+3. Expand inventory, tools, crafting, resource deposits and building-piece placement.
+4. Implement usable farms, wells, water treatment, cooking and storage.
+5. Deepen villager needs, schedules, jobs, relationships and autonomous home-building goals.
+6. Implement transparent citizen support, protests, elections and loss/return of leadership.
+7. Expand multiple biomes, wildlife species, animal behaviour, flower ecosystems, bee colony care and apiary products.
+8. Expand settlement building, defence, combat and larger world simulation.
 
 ## Tactical and social systems
 - Combat, equipment, hostile creatures, defence and later player-led armies.
