@@ -22,10 +22,10 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d0);scene.fog=new THREE.Fog(0x9bc4d0,38,125);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4d0);scene.fog=new THREE.Fog(0x9bc4d0,55,190);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);camera.position.set(0,2,7);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd8efff,0x596044,1.7));const sun=new THREE.DirectionalLight(0xffe2b2,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x596044,2.0));const sun=new THREE.DirectionalLight(0xffe2b2,2.4);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={grass:new THREE.MeshStandardMaterial({color:0x648b4e}),dirt:new THREE.MeshStandardMaterial({color:0x795b3e}),stone:new THREE.MeshStandardMaterial({color:0x858b89}),wood:new THREE.MeshStandardMaterial({color:0x8c633c}),leaves:new THREE.MeshStandardMaterial({color:0x315e39}),water:new THREE.MeshStandardMaterial({color:0x3f9fca,transparent:true,opacity:.8}),sand:new THREE.MeshStandardMaterial({color:0xc2ad79}),brick:new THREE.MeshStandardMaterial({color:0x9b7758})};
 const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[],ray=new THREE.Raycaster();let selected='dirt',locked=false,worldReady=false;const worldChanges=new Map();const isMobile=matchMedia('(max-width:650px)').matches;
 const key=(x,y,z)=>x+','+y+','+z;
@@ -66,7 +66,7 @@ function generateWorldChunk(cx,cz){
 }
 function streamWorld(){const cx=Math.floor(player.pos.x/16),cz=Math.floor(player.pos.z/16);for(let x=cx-2;x<=cx+2;x++)for(let z=cz-2;z<=cz+2;z++)generateWorldChunk(x,z)}
 
-let inventory={wood:0,stone:0,dirt:0,planks:0,food:4,water:2,health:100,honey:0,wax:0,hide:0};let keys={},last=performance.now(),survival=0;let happiness=70, villagers=[],structures=[],bees=[],animals=[],killedWildlife=new Set(),voteCooldown=0;let gameTime=0,worldClock=0;
+let inventory={wood:0,stone:0,dirt:0,planks:0,food:4,water:2,health:100,honey:0,wax:0,hide:0};let keys={},last=performance.now(),survival=0;let happiness=70, villagers=[],structures=[],bees=[],animals=[],killedWildlife=new Set(),voteCooldown=0;let gameTime=0,worldClock=.375;
 function ui(){for(const k in inventory)if($(k))$(k).textContent=inventory[k];if($('happy'))$('happy').textContent=Math.round(happiness);if($('people'))$('people').textContent=villagers.length;$('hotbar').innerHTML=['dirt','stone','wood','brick','leaves'].map((t,i)=>'<div class="slot '+(selected===t?'active':'')+'">'+(i+1)+'<br>'+({dirt:'Земля',stone:'Камень',wood:'Дерево',brick:'Кирпич',leaves:'Листва'}[t])+'</div>').join('')}
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
 function look(dx,dy){player.yaw-=dx*.002;player.pitch=Math.max(-1.48,Math.min(1.48,player.pitch-dy*.002));camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch}
