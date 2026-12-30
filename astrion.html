@@ -240,6 +240,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     tx=target.x+Math.sin(p.age)*.25;tz=doorZ-.9;
     if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=false;if(targetDoor)targetDoor.userData.wantOpen=false}
    }else if(p.phase==='inside'){
+    // Житель перемещается внутри помещения, оставаясь скрытым за непрозрачными стенами.
+    tx=target.x+Math.sin(p.t*.8+p.age)*.48;tz=target.z+Math.cos(p.t*.65+p.age)*.42;
     p.taskTimer-=dt;
     if(p.taskTimer<=0){p.phase='leaving';p.inside=false;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='leaving'){
@@ -251,7 +253,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    tx=Math.sin(p.t*.23+ p.age)*7;tz=Math.cos(p.t*.19+p.age)*7;
   }
   let dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
-  walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='leaving');
+  walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='inside'||p.phase==='leaving');
   if(walking){
    const step=Math.min(l,2.6*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
    let bx=nx,bz=nz;
