@@ -13,6 +13,7 @@ select,button{width:100%;margin-top:7px;padding:9px;background:#263437;color:#f2
 <label>Стадия строительства</label><select id="stage"><option value="0">Строительная площадка</option><option value="1">Фундамент</option><option value="2">Каркас</option><option value="3">Стены и крыша</option><option value="4" selected>Готовое здание</option><option value="5">Улучшенное здание</option></select>
 <label><input id="glow" type="checkbox" checked> Тёплый свет в окнах</label><button id="village">Показать всё поселение</button><button id="reset">Вернуть камеру</button></aside>
 <div class="hint">Мышь / палец — вращение · колесо / жест — приближение</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
