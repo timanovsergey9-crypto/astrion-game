@@ -241,7 +241,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let tx=g.x,tz=g.z,walking=false;
   if(target){
    const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
-   const doorZ=target.z+depth,lane=(p.slot%2===0?-.42:.42);
+   const doorZ=target.z+depth,lane=0;
    if(p.phase==='outside'){
     tx=target.x+lane;tz=doorZ+1.15;
     if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
@@ -268,14 +268,15 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    let bx=nx,bz=nz;
    const blocked=(x,z)=>{
     const h=H(x,z),oldH=H(g.x,g.z);
-    if(h<1.6||Math.abs(h-oldH)>.65)return true;
+    const doorway=!!target&&Math.abs(x-target.x)<.72&&z>target.z+.25&&z<target.z+3.6;
+    if(!doorway&&(h<1.6||Math.abs(h-oldH)>.65))return true;
     for(const b of builds){
      if(b===target)continue;
      const rx=b.type==='house'?3.0:b.type==='lumber'?4.2:b.type==='farm'?5.0:3.4;
      const rz=b.type==='house'?2.5:b.type==='lumber'?3.4:b.type==='farm'?4.0:3.0;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
-    for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
+    if(!doorway)for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
     return false;
    };
    if(blocked(bx,bz)){
