@@ -87,7 +87,7 @@ const TYPES={
   door.userData.closed=0;door.userData.open=-1.12;
   for(const x of[-.72,.72]){part(g,box(.38,.62,.09),0x33271f,x,2.7,1.06);part(g,box(.27,.48,.035),0x9b7549,x,2.7,1.12);for(const dx of[-.2,.2])part(g,box(.055,.72,.12),wood,x+dx,2.7,1.13);for(const y of[2.34,3.06])part(g,box(.46,.06,.12),wood,x,y,1.13);}
   const hubY=3.72,hubZ=1.58,axle=part(g,new THREE.CylinderGeometry(.16,.16,.72,12),woodLight,0,hubY,1.28);axle.rotation.x=Math.PI/2;
-  const rotor=new THREE.Group();rotor.name='millRotor';rotor.position.set(0,hubY,hubZ);g.add(rotor);
+  const rotor=new THREE.Group();rotor.name='millRotor';rotor.position.set(0,hubY,hubZ);g.add(rotor);g.userData.millRotor=rotor;
   for(let i=0;i<4;i++){const wing=new THREE.Group();wing.rotation.z=i*Math.PI/2;rotor.add(wing);part(wing,box(.19,2.95,.18),wood,0,1.62,0);
     const levels=[.28,.92,1.62,2.32,2.92],widths=[.34,.52,.68,.82,.9];
     for(let j=0;j<4;j++){const y0=levels[j],y1=levels[j+1],w0=widths[j],w1=widths[j+1],shape=new THREE.Shape();shape.moveTo(-w0/2,y0);shape.lineTo(w0/2,y0);shape.lineTo(w1/2,y1);shape.lineTo(-w1/2,y1);shape.closePath();const sail=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshStandardMaterial({color:0xe1d5b9,roughness:.92,side:THREE.DoubleSide}));sail.position.z=.105;sail.castShadow=true;sail.receiveShadow=true;wing.add(sail);}
