@@ -180,7 +180,7 @@ function addPerson(){
  const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
- people.push({g,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,rig:{armL,armR,legL,legR,head,torso}});
+ people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso}});
 }
 function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);
@@ -241,20 +241,20 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let tx=g.x,tz=g.z,walking=false;
   if(target){
    const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
-   const doorZ=target.z+depth;
+   const doorZ=target.z+depth,lane=(p.slot%2===0?-.42:.42);
    if(p.phase==='outside'){
-    tx=target.x+Math.sin(p.age)*.35;tz=doorZ+1.15;
+    tx=target.x+lane;tz=doorZ+1.15;
     if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='entering'){
-    tx=target.x+Math.sin(p.age)*.25;tz=doorZ-.9;
+    tx=target.x+lane;tz=doorZ-.9;
     if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=false}
    }else if(p.phase==='inside'){
     // Житель перемещается внутри помещения, оставаясь скрытым за непрозрачными стенами.
-    tx=target.x+Math.sin(p.t*.8+p.age)*.48;tz=target.z+Math.cos(p.t*.65+p.age)*.42;
+    tx=target.x+lane*.55+Math.sin(p.t*.8+p.age)*.24;tz=target.z+Math.cos(p.t*.65+p.age)*.24;
     p.taskTimer-=dt;
     if(p.taskTimer<=0){p.phase='leaving';p.inside=false;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='leaving'){
-    tx=target.x+Math.sin(p.age)*.25;tz=doorZ+1.25;
+    tx=target.x+lane;tz=doorZ+1.25;
     if(Math.hypot(tx-g.x,tz-g.z)<.5){p.phase='outside';p.currentTarget=null;if(targetDoor)targetDoor.userData.wantOpen=false}
    }
   }else{
@@ -264,7 +264,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
   walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='inside'||p.phase==='leaving');
   if(walking){
-   const step=Math.min(l,2.6*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
+   const step=Math.min(l,3.2*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
    let bx=nx,bz=nz;
    // Buildings are solid obstacles. The assigned building is passable only through its doorway.
    for(const b of builds){if(b===target)continue;
@@ -277,6 +277,15 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     }
    }
    g.x=bx;g.z=bz;p.g.rotation.y=Math.atan2(dx,dz)
+  }
+  const moved=Math.hypot(g.x-p.lastX,g.z-p.lastZ);
+  if(walking&&moved<.012)p.stuckTimer+=dt;else p.stuckTimer=0;
+  p.lastX=g.x;p.lastZ=g.z;
+  if(p.stuckTimer>1.8&&target){
+   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
+   g.x=target.x+(p.slot%2===0?-.7:.7);g.z=target.z+depth+1.35;g.y=H(g.x,g.z);
+   p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.stuckTimer=0;
+   if(target.g.userData.door)target.g.userData.door.userData.wantOpen=false;
   }
   g.y=H(g.x,g.z)+(walking?Math.abs(Math.sin(p.t*9))*.06:0);
   const r=p.rig,sw=walking?Math.sin(p.t*8):Math.sin(p.t*1.5)*.035;
