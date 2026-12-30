@@ -8,7 +8,7 @@
 </style></head><body>
 <canvas id="view"></canvas><div class="top"><div class="brand">ASTRION</div><div class="sub">ЭЛЬДАРИЯ · ЖИВАЯ ДЕРЕВНЯ</div></div>
 <aside class="panel"><h2>Поселение</h2><p>Жители живут по распорядку: работают, отдыхают, общаются и возвращаются домой. Выбери ускорение времени.</p>
-<div class="stats"><div class="stat">Население<b id="population">7</b></div><div class="stat">День<b id="day">1</b></div><div class="stat">Среднее счастье<b id="mood">78%</b></div><div class="stat">Запасы еды<b id="food">64</b></div></div>
+<div class="stats"><div class="stat">Население<b id="population">8</b></div><div class="stat">День<b id="day">1</b></div><div class="stat">Среднее счастье<b id="mood">78%</b></div><div class="stat">Запасы еды<b id="food">64</b></div></div>
 <button id="pause">Пауза</button><button id="speed">Скорость: 1×</button><button id="labels">Скрыть подписи</button></aside>
 <div class="hint">Вращай сцену пальцем · приближай двумя пальцами · нажми на жителя, чтобы увидеть его состояние.</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -21,7 +21,12 @@ import {createWatermill,updateWatermill} from './src/buildings/watermill.js';
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9caeaa);scene.fog=new THREE.Fog(0x9caeaa,48,105);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,180);camera.position.set(24,21,29);const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=9;controls.maxDistance=65;
-scene.add(new THREE.HemisphereLight(0xe4efff,0x51412e,1.9));const sun=new THREE.DirectionalLight(0xffe0b0,2.7);sun.position.set(-18,26,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe4efff,0x51412e,1.9));const sun=new THREE.DirectionalLight(0xffe0b0,2.7);sun.position.set(-18,26,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-38;sun.shadow.camera.right=38;
+sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;
+sun.shadow.camera.near=.5;sun.shadow.camera.far=100;
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-0.00015;
+scene.add(sun);
 const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x58694a));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 function path(points,w=1.1){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],.015,p[1])));const geo=new THREE.TubeGeometry(curve,Math.max(20,points.length*10),w/2,7,false);const m=new THREE.Mesh(geo,mat(0x9a8b6c));m.position.y=-.03;scene.add(m);}
@@ -37,7 +42,7 @@ scene.add(watermill);
 const stream=new THREE.Mesh(new THREE.PlaneGeometry(3.2,17),new THREE.MeshStandardMaterial({color:0x477f88,roughness:.25,metalness:.12,transparent:true,opacity:.88}));
 stream.rotation.x=-Math.PI/2;stream.position.set(18.5,.015,-12);scene.add(stream);
 const streamBank=new THREE.Mesh(new THREE.BoxGeometry(3.7,.18,17.4),mat(0x756b50));streamBank.position.set(18.5,-.08,-12);scene.add(streamBank);
-function tree(x,z,seed){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.7,7),mat(0x60452f));trunk.position.y=.8;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.13,1),mat([0x36563b,0x426746,0x526d42][(seed+i)%3]));crown.position.set((i-1)*.27,1.85+i*.42,0);crown.scale.set(1,.95,1);crown.castShadow=true;g.add(crown);}scene.add(g);}
+function tree(x,z,seed){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.7,7),mat(0x60452f));trunk.position.y=.8;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-i*.13,1),mat([0x36563b,0x426746,0x526d42][(seed+i)%3]));crown.position.set((i-1)*.27,1.85+i*.42,0);crown.scale.set(1,.95,1);crown.castShadow=true;g.add(crown);}scene.add(g);}
 [[-19,-12],[-17,10],[18,12],[19,-11],[-1,17],[12,17],[-14,-17]].forEach((p,i)=>tree(...p,i));
 const jobs=[
  {role:'farmer',name:'Мира',home:0,work:[-2,2],job:'Ферма'},
@@ -49,32 +54,94 @@ const jobs=[
  {role:'villager',name:'Алия',home:0,work:[3,-1],job:'Дом и община'},
  {role:'miller',name:'Орин',home:3,work:[14,-10.2],job:'Мельник',millWorker:true}
 ];
-const homePoints=houses.map(h=>h.p),npcs=[];
-jobs.forEach((j,i)=>{const h=homePoints[j.home];const start=[h[0]+(i%2?.6:-.6),h[1]+2.7];const npc=createVillager(THREE,{role:j.role,seed:100+i*31,name:j.name,position:[start[0],0,start[1]]});scene.add(npc);npcs.push({npc,job:j,home:[h[0],h[1]+2.7],work:j.work,phase:i*.7,need:75+i%3*7,mood:78+i%4*4,selected:false,routeIndex:0});});
-const markers=[];function makeMarker(x,z,color){const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.05,16),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.set(x,.04,z);scene.add(m);return m;}npcs.forEach(n=>markers.push(makeMarker(n.home[0],n.home[1],0x8db5a1)));
+const homePoints=houses.map(h=>h.p),npcs=[],markers=[];
+function makeMarker(x,z,color){const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.05,16),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.set(x,.04,z);scene.add(m);return m;}
+jobs.forEach((j,i)=>{
+ const h=homePoints[j.home],start=[h[0]+(i%2?.6:-.6),h[1]+2.7];
+ const npc=createVillager(THREE,{role:j.role,seed:100+i*31,name:j.name,position:[start[0],0,start[1]]});
+ scene.add(npc);
+ const entry={npc,job:j,home:[h[0],h[1]+2.7],work:j.work,phase:i*.7,need:75+i%3*7,mood:78+i%4*4,selected:false,routeIndex:0};
+ npcs.push(entry);
+ markers.push(makeMarker(start[0],start[1],0x8db5a1));
+});
+document.querySelector('#population').textContent=npcs.length;
 let paused=false,speed=1,gameMinutes=8*60,showLabels=true,selected=null,elapsed=0,food=64;
 function destination(n){const hour=(gameMinutes/60)%24;if(hour>=6&&hour<12)return n.work;if(hour>=12&&hour<13)return [0,0];if(hour>=13&&hour<18)return n.work;if(hour>=18&&hour<22)return n.home;return n.home;}
-function millRoute(n,target,hour){if(!n.job.millWorker)return null;const atWork=Math.abs(target[0]-14)<.2&&target[1]<-8;if(atWork)return [[12,3.7],[13,0],[14,-7.7],[14,-9.15],[14,-10.2]];if(Math.abs(target[0])<.2&&Math.abs(target[1])<.2)return [[14,-9.15],[14,-7.7],[12,-5.5],[7,-1],[0,0]];return [[14,-9.15],[14,-7.7],[13,-4],[12,3.7]];}
+function buildMillRoute(n,target){
+ const x=n.npc.position.x,z=n.npc.position.z;
+ const atMill=x>10&&z<-7.5;
+ const atCenter=Math.abs(x)<5&&Math.abs(z)<5;
+ const toWork=Math.abs(target[0]-14)<.2&&target[1]<-8;
+ const toCenter=Math.abs(target[0])<.2&&Math.abs(target[1])<.2;
+ if(toWork){
+  if(atMill)return [[14,-10.2]];
+  if(atCenter)return [[7,-1],[12,-5.5],[14,-7.7],[14,-9.15],[14,-10.2]];
+  return [[13,0],[14,-7.7],[14,-9.15],[14,-10.2]];
+ }
+ if(toCenter)return atMill?[[14,-9.15],[14,-7.7],[12,-5.5],[7,-1],[0,0]]:[[0,0]];
+ if(atMill)return [[14,-9.15],[14,-7.7],[12,-5.5],[12,3.7]];
+ return [[12,3.7]];
+}
 function activity(hour){return hour>=6&&hour<12||hour>=13&&hour<18?'work':hour>=12&&hour<13?'talk':hour>=18&&hour<22?'idle':'idle';}
 function updateHUD(){document.querySelector('#day').textContent=Math.floor(gameMinutes/1440)+1;document.querySelector('#mood').textContent=Math.round(npcs.reduce((a,n)=>a+n.mood,0)/npcs.length)+'%';document.querySelector('#food').textContent=Math.max(0,Math.floor(food));}
 document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'Продолжить':'Пауза';};
 document.querySelector('#speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;document.querySelector('#speed').textContent='Скорость: '+speed+'×';};
 document.querySelector('#labels').onclick=()=>{showLabels=!showLabels;document.querySelector('#labels').textContent=showLabels?'Скрыть подписи':'Показать подписи';markers.forEach(m=>m.visible=showLabels);};
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(npcs.map(n=>n.npc),true);if(hits.length){let root=hits[0].object;while(root.parent&&!npcs.some(n=>n.npc===root))root=root.parent;selected=npcs.find(n=>n.npc===root)||null;if(selected)document.querySelector('.hint').textContent=selected.job.name+' · '+selected.job.job+' · настроение '+Math.round(selected.mood)+'% · энергия '+Math.round(selected.need)+'%';}});
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const hintElement=document.querySelector('.hint');
+const defaultHint=hintElement.textContent;
+let hintTimer=null,pointerStart=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.button!==undefined&&e.button!==0)return;
+ pointerStart={x:e.clientX,y:e.clientY,time:performance.now(),pointerId:e.pointerId};
+});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!pointerStart)return;
+ const start=pointerStart;pointerStart=null;
+ if(e.pointerId!==start.pointerId)return;
+ if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>=6||performance.now()-start.time>=500)return;
+ const rect=canvas.getBoundingClientRect();
+ pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+ pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(npcs.map(n=>n.npc),true);
+ if(hintTimer)clearTimeout(hintTimer);
+ if(!hits.length){selected=null;hintElement.textContent=defaultHint;return;}
+ let root=hits[0].object;
+ while(root.parent&&!npcs.some(n=>n.npc===root))root=root.parent;
+ selected=npcs.find(n=>n.npc===root)||null;
+ if(selected){
+  hintElement.textContent=selected.job.name+' · '+selected.job.job+' · настроение '+Math.round(selected.mood)+'% · энергия '+Math.round(selected.need)+'%';
+  hintTimer=setTimeout(()=>{hintElement.textContent=defaultHint;selected=null;},5000);
+ }
+});
+renderer.domElement.addEventListener('pointercancel',()=>{pointerStart=null;});
 const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;if(!paused){gameMinutes+=dt*speed*5;const hour=(gameMinutes/60)%24;npcs.forEach((n,i)=>{const target=destination(n),act=activity(hour);const phase=(gameMinutes/60+n.phase)%24;if(act==='work'&&hour<12)n.mood=Math.min(100,n.mood+dt*.04);n.need=Math.max(15,n.need-dt*(act==='work'?.035:.012));if(hour>18&&hour<22)n.need=Math.min(100,n.need+dt*.09);
 let movementTarget=[target[0]+Math.sin(phase*.4+i)*.22,target[1]+Math.cos(phase*.4+i)*.22],npcAction=act;
-if(!n.job.millWorker){
- if(n._lastNavTarget&&(n._lastNavTarget[0]!==target[0]||n._lastNavTarget[1]!==target[1])){n._millDetour=null;n._millDetourPassed=false;}n._lastNavTarget=[target[0],target[1]];
- if(n._millDetour){if(Math.hypot(n.npc.position.x-n._millDetour[0],n.npc.position.z-n._millDetour[1])<.55){n._millDetour=null;n._millDetourPassed=true;}else movementTarget=n._millDetour;}
- if(!n._millDetour&&!n._millDetourPassed){let blocked=false;for(let s=1;s<=18;s++){const t=s/18,x=n.npc.position.x+(movementTarget[0]-n.npc.position.x)*t,z=n.npc.position.z+(movementTarget[1]-n.npc.position.z)*t;if(x>10.75&&x<17.3&&z>-16.05&&z<-7.9){blocked=true;break;}}if(blocked){n._millDetour=n.npc.position.x<14?[9.8,-6.9]:[18.2,-6.9];movementTarget=n._millDetour;}}
-}
 if(n.job.millWorker){
- if(!n._lastWorkTarget||Math.hypot(n._lastWorkTarget[0]-target[0],n._lastWorkTarget[1]-target[1])>1){n.routeIndex=0;n._lastWorkTarget=[target[0],target[1]];}
- const route=millRoute(n,target,hour);let waypoint=route[Math.min(n.routeIndex,route.length-1)];
- if(Math.hypot(waypoint[0]-n.npc.position.x,waypoint[1]-n.npc.position.z)<.38&&n.routeIndex<route.length-1){n.routeIndex++;waypoint=route[n.routeIndex];}
+ const targetChanged=!n._lastWorkTarget||
+  Math.hypot(n._lastWorkTarget[0]-target[0],n._lastWorkTarget[1]-target[1])>1;
+ if(targetChanged){
+  n.routeIndex=0;
+  n._lastWorkTarget=[target[0],target[1]];
+  n._millRoute=buildMillRoute(n,target);
+ }
+ const route=n._millRoute||[[target[0],target[1]]];
+ let waypoint=route[Math.min(n.routeIndex,route.length-1)];
+ if(Math.hypot(waypoint[0]-n.npc.position.x,waypoint[1]-n.npc.position.z)<.38&&n.routeIndex<route.length-1){
+  n.routeIndex++;
+  waypoint=route[n.routeIndex];
+ }
  const distanceToWaypoint=Math.hypot(waypoint[0]-n.npc.position.x,waypoint[1]-n.npc.position.z);
- if(distanceToWaypoint>.38){movementTarget=[waypoint[0],waypoint[1]];npcAction='walk';}
- else if(Math.abs(target[0]-14)<.2){movementTarget=[14,-10.2];npcAction='work';}
+ if(distanceToWaypoint>.38){
+  movementTarget=[waypoint[0],waypoint[1]];
+  npcAction='walk';
+ }else if(Math.abs(target[0]-14)<.2&&target[1]<-8){
+  movementTarget=[14,-10.2];
+  npcAction='work';
+ }else{
+  npcAction='idle';
+ }
 }
 updateVillager(n.npc,dt,elapsed,{action:npcAction,target:[movementTarget[0],0,movementTarget[1]],moveSpeed:npcAction==='work'?.35:1.05});markers[i].position.x=n.npc.position.x;markers[i].position.z=n.npc.position.z;});if(Math.floor(gameMinutes/1440)>Math.floor((gameMinutes-dt*speed*5)/1440)){food=Math.max(0,food-3);npcs.forEach(n=>{n.mood=food>0?Math.min(100,n.mood+1):Math.max(5,n.mood-8);});}updateHUD();}updateWatermill(watermill,dt,elapsed);controls.update();renderer.render(scene,camera);}frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
