@@ -34,7 +34,8 @@ function addTool(T,root,M,role){
  if(role==="farmer"){mesh(T,g,new T.CylinderGeometry(.025,.035,.68,8),M.tool,[0,-.08,0]);mesh(T,g,new T.BoxGeometry(.28,.055,.12),M.metal,[.08,-.39,0],[0,0,-.3]);}
  else if(role==="woodcutter"||role==="builder"){mesh(T,g,new T.CylinderGeometry(.025,.035,.7,8),M.tool,[0,-.06,0]);mesh(T,g,new T.BoxGeometry(.16,.28,.1),M.metal,[0,.31,0],[0,0,-.3]);}
  else if(role==="guard"){mesh(T,g,new T.CylinderGeometry(.025,.025,.7,8),M.leather,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.28,.38,.07),M.metal,[.02,.37,0]);}
- else if(role==="blacksmith"){mesh(T,g,new T.CylinderGeometry(.025,.035,.55,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.32,.12,.12),M.metal,[.02,.25,0]);}\n else if(role==="miller"){mesh(T,g,new T.CylinderGeometry(.025,.03,.5,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.22,.16,.18),M.accent,[.03,.22,0]);}
+ else if(role==="blacksmith"){mesh(T,g,new T.CylinderGeometry(.025,.035,.55,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.32,.12,.12),M.metal,[.02,.25,0]);}
+ else if(role==="miller"){mesh(T,g,new T.CylinderGeometry(.025,.03,.5,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.22,.16,.18),M.accent,[.03,.22,0]);}
  else {mesh(T,g,new T.BoxGeometry(.34,.28,.22),M.leather,[0,-.12,0]);}
  return g;
 }
