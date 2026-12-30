@@ -559,8 +559,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot';
     if(!skipColl)for(const b of builds){
      if(b===target)continue;
-     const rx=b.type==='house'?2.4:b.type==='lumber'?3.9:b.type==='farm'?0:3.3;
-     const rz=b.type==='house'?1.9:b.type==='lumber'?1.8:b.type==='farm'?0:1.5;
+     const rx=b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn')?3.15:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
+     const rz=b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn')?2.55:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
      if(rx<=0||rz<=0)continue;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
