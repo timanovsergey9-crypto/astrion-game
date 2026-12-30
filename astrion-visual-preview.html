@@ -4,7 +4,7 @@ const get=f=>fetch(f,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(f+' '+r.s
 function build(game,hd,village){
  const fx=eval(hd.match(/const fx=(\[[\s\S]*?\]\]);\nfetch/)[1]);
  const swap=(s,a,b)=>{if(!s.includes(a))throw Error('не найден фрагмент: '+a);return s.replace(a,()=>b)};
- let s=game;for(const[a,b]of fx)s=swap(s,a,b);
+ let s=game;for(const[a,b]of fx){if(a==='// камера')continue;s=swap(s,a,b)}
  s=s.replace("['house','home_A',5],","");
  s=s.replace("b.type==='house'&&b.g.children[0]?.type==='Group'","false");
  const code=village.slice(village.indexOf('function tex('),village.indexOf('// 1 хижина'));
