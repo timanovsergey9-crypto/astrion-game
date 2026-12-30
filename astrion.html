@@ -226,8 +226,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
  const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
  for(const p of people){
-  p.t+=dt;const g=p.g.position,homeVisit=p.home&&(!p.work||p.t%36>24),target=homeVisit?p.home:p.work;
-  const targetDoor=target?.g?.userData?.door||null;
+  p.t+=dt;const g=p.g.position,homeVisit=p.home&&(!p.work||p.t%36>24),desired=homeVisit?p.home:p.work,target=p.phase==='outside'?desired:(p.currentTarget||desired);
+  let targetDoor=target?.g?.userData?.door||null;if(target&&!targetDoor){target.g.traverse(o=>{if(!targetDoor&&o.name==='astrion_door')targetDoor=o});if(targetDoor)target.g.userData.door=targetDoor}
   if(p.door!==targetDoor){p.door=targetDoor}
   let tx=g.x,tz=g.z,walking=false;
   if(target){
@@ -235,7 +235,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    const doorZ=target.z+depth;
    if(p.phase==='outside'){
     tx=target.x+Math.sin(p.age)*.35;tz=doorZ+1.15;
-    if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
+    if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='entering'){
     tx=target.x+Math.sin(p.age)*.25;tz=doorZ-.9;
     if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=false;if(targetDoor)targetDoor.userData.wantOpen=false}
@@ -244,7 +244,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     if(p.taskTimer<=0){p.phase='leaving';p.inside=false;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='leaving'){
     tx=target.x+Math.sin(p.age)*.25;tz=doorZ+1.25;
-    if(Math.hypot(tx-g.x,tz-g.z)<.5){p.phase='outside';if(targetDoor)targetDoor.userData.wantOpen=false}
+    if(Math.hypot(tx-g.x,tz-g.z)<.5){p.phase='outside';p.currentTarget=null;if(targetDoor)targetDoor.userData.wantOpen=false}
    }
   }else{
    p.phase='outside';p.inside=false;p.g.visible=true;
