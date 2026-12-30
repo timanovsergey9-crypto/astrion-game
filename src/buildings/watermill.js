@@ -31,7 +31,7 @@ export function createWatermill(T,{position=[0,0,0],scale=1,seed=1}={}){
  // Windows with crossbars.
  for(const z of [-1.6])for(const x of [-2.92,2.92]){box(T,root,dark,x,2.45,z,.12,.95,.95);box(T,root,water,x+(x>0?-.07:.07),2.45,z,.04,.72,.72);box(T,root,dark,x+(x>0?-.1:.1),2.45,z,.06,.82,.08);box(T,root,dark,x+(x>0?-.1:.1),2.45,z,.06,.08,.82);}
  // Water wheel outside the right wall: axle, rim, spokes, paddles.
- const wheel=new T.Group();wheel.position.set(3.25,1.52,-.55);root.add(wheel);
+ const wheel=new T.Group();wheel.position.set(3.25,1.52,-.55);wheel.rotation.y=Math.PI/2;root.add(wheel);
  const rim1=new T.Mesh(new T.TorusGeometry(1.48,.105,10,40),dark);rim1.castShadow=true;wheel.add(rim1);
  const rim2=new T.Mesh(new T.TorusGeometry(1.22,.065,8,40),wood);wheel.add(rim2);
  const axle=new T.Mesh(new T.CylinderGeometry(.17,.17,1.25,16),iron);axle.rotation.z=Math.PI/2;wheel.add(axle);
@@ -55,4 +55,4 @@ export function createWatermill(T,{position=[0,0,0],scale=1,seed=1}={}){
  const lamp=new T.PointLight(0xffc77d,1.15,8);lamp.position.set(-1.7,2.7,-1.5);root.add(lamp);
  root.userData.watermill={wheel,gear,door,lamp,seed};return root;
 }
-export function updateWatermill(mill,delta,time){if(!mill?.userData?.watermill)return;const d=mill.userData.watermill;d.wheel.rotation.x+=Math.min(delta,.05)*.72;d.gear.rotation.z+=Math.min(delta,.05)*.48;d.lamp.intensity=1.05+Math.sin(time*1.8)*.12;}
+export function updateWatermill(mill,delta,time){if(!mill?.userData?.watermill)return;const d=mill.userData.watermill;d.wheel.rotation.z+=Math.min(delta,.05)*.72;d.gear.rotation.z+=Math.min(delta,.05)*.48;d.lamp.intensity=1.05+Math.sin(time*1.8)*.12;}
