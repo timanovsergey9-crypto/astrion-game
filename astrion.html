@@ -238,11 +238,30 @@ const TYPES={
   }
 }},
  warehouse:{n:'Склад ресурсов',w:32,st:18,make:g=>{
-  house(g,5.4,4.4,0x8a7356,0x4a4b50);
-  for(let row=0;row<2;row++)for(let i=0;i<3;i++){
-   part(g,new THREE.BoxGeometry(1.05,.72,.72),row?0x806044:0x9a754c,-1.6+i*1.6,.42+row*.78,-1.35);
-   part(g,new THREE.BoxGeometry(.9,.06,.06),0x4b3426,-1.6+i*1.6,.76+row*.78,-.96);
+  // Вместительный средневековый склад: каменный цоколь, деревянный каркас и высокая двускатная крыша.
+  const stone=0x77766f,wood=0x503321,plank=0x805536,plankLight=0x9b6b40,roof=0x49332b;
+  part(g,box(5.65,.42,4.65),stone,0,.24,0);
+  const shell=part(g,box(5.12,2.55,4.12),0x795536,0,1.67,0);shell.material=shell.material.clone();g.userData.interiorWall=shell;
+  for(let x=-2.38;x<=2.39;x+=.38){part(g,box(.29,2.42,.07),plankLight,x,1.66,2.12);part(g,box(.29,2.42,.07),plank,x,1.66,-2.12);}
+  for(const side of[-1,1])for(let z=-1.85;z<=1.86;z+=.38)part(g,box(.07,2.42,.29),plank,side*2.62,1.66,z);
+  for(const x of[-2.58,-1.72,0,1.72,2.58])for(const z of[-2.2,2.2])part(g,box(.2,2.85,.22),wood,x,1.62,z);
+  for(const side of[-1,1])for(const z of[-1.85,0,1.85])part(g,box(.2,2.82,.2),wood,side*2.62,1.61,z);
+  for(const y of[.55,2.72]){part(g,box(5.45,.16,.2),wood,0,y,2.23);part(g,box(5.45,.16,.2),wood,0,y,-2.23);for(const side of[-1,1])part(g,box(.2,.16,4.45),wood,side*2.72,y,0);}
+  for(const side of[-1,1])for(const z of[-1.35,1.35]){const brace=part(g,box(.14,2.25,.16),0x5b3a24,side*2.7,1.62,z);brace.rotation.z=side*.58;}
+  for(const side of[-1,1]){
+    const panel=part(g,box(6.05,.2,3.05),roof,0,3.55,side*.77);panel.rotation.x=side*.55;
+    for(let row=0;row<6;row++)for(let col=0;col<14;col++){const z=side*(.12+row*.48),x=-3+col*.46+(row%2)*.08;const tile=part(g,box(.44,.1,.43),[0x594036,0x67463a,0x765044][(row+col)%3],x,4.28-row*.23,z);tile.rotation.x=side*.55;}
+    for(const x of[-2.85,2.85]){const rafter=part(g,box(.17,2.55,.18),wood,x,3.56,side*.75);rafter.rotation.x=side*.55;}
   }
+  part(g,box(6.2,.22,.28),wood,0,4.38,0);
+  for(const z of[-2.25,2.25]){part(g,box(5.15,.14,.15),wood,0,2.9,z);for(const side of[-1,1]){const beam=part(g,box(2.45,.14,.15),wood,side*1.12,3.55,z);beam.rotation.z=side*.55;}part(g,box(.15,1.15,.15),wood,0,3.42,z);}
+  part(g,box(2.65,2.18,.16),0x38271e,0,1.27,2.27);
+  for(const x of[-.62,.62]){part(g,box(1.22,2.02,.12),plank,x,1.25,2.38);for(let k=0;k<6;k++)part(g,box(.13,1.88,.045),k%2?plankLight:0x70472d,x-.48+k*.19,1.25,2.45);for(const y of[.42,1.25,2.08])part(g,box(1.18,.12,.08),wood,x,y,2.49);const brace=part(g,box(1.38,.1,.08),wood,x,1.25,2.5);brace.rotation.z=x<0?-.55:.55;for(const side of[-1,1])part(g,box(.07,.42,.07),0x5c5144,x+side*.48,1.25,2.54);}
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.22,.08,2.28);g.add(door);part(door,box(.12,1.82,.12),wood,0,.91,0);door.userData.closed=0;door.userData.open=-1.12;
+  for(let row=0;row<2;row++)for(let i=0;i<3;i++){const x=-1.65+i*1.65,z=-1.35;part(g,box(1.12,.78,.82),row?0x765034:0x9a754c,x,.48+row*.82,z);for(const dx of[-.38,.38])part(g,box(.055,.72,.86),plankLight,x+dx,.48+row*.82,z);part(g,box(1.12,.08,.9),wood,x,.87+row*.82,z);part(g,box(1,.07,.07),plankLight,x,.58+row*.82,z+.44);}
+  for(const x of[-2.05,2.05]){part(g,new THREE.CylinderGeometry(.34,.3,.85,12),0x805536,x,.58,-1.35);for(const y of[.28,.58,.88])part(g,new THREE.CylinderGeometry(.355,.315,.045,12),0x493020,x,y,-1.35);part(g,new THREE.CylinderGeometry(.27,.27,.045,12),0x9b754c,x,1.03,-1.35);}
+  part(g,box(2.95,.18,.62),stone,0,.12,2.62);
+  for(const x of[-1.95,1.95]){part(g,box(.16,.42,.16),wood,x,.32,2.48);part(g,box(.22,.25,.22),0xe0b66e,x,.68,2.48);part(g,box(.32,.08,.32),wood,x,.84,2.48);}
 }},
  quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
