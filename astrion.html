@@ -54,7 +54,63 @@ function part(g,geo,color,x,y,z){
 const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 function house(g,w,d,wall,roof){const shell=part(g,box(w,2.6,d),wall,0,1.3,0);shell.material=shell.material.clone();g.userData.interiorWall=shell;const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(-.45,.05,d/2+.08);g.add(hinge);part(hinge,box(.9,1.6,.15),0x4a2f1c,.45,.75,0);hinge.userData.closed=0;hinge.userData.open=-1.18;for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
 const TYPES={
- house:{n:'Дом',w:30,st:0,make:g=>house(g,4,3.2,0xc9ae86,0x8a3f2c)},
+ house:{n:'Дом',w:30,st:0,make:g=>{
+  // Каменный цоколь
+  part(g,box(4.3,0.7,3.4),0x8b877f,0,0.35,0);
+  // Восемь венцов брёвен на каждой стене
+  for(let i=0;i<8;i++){
+    const y=.9+i*.25;
+    for(const z of[-1.6,1.6]){
+      const log=part(g,new THREE.CylinderGeometry(.22,.22,4.0,8),0x7a5433,0,y,z);
+      log.rotation.z=Math.PI/2;
+    }
+    for(const x of[-2,2]){
+      const log=part(g,new THREE.CylinderGeometry(.22,.22,4.0,8),0x7a5433,x,y,0);
+      log.rotation.y=Math.PI/2;
+    }
+  }
+  // Два ската черепичной крыши: по 6 рядов и 10 колонок
+  const tileGeo=box(.35,.08,.45);
+  const tileMat=new THREE.MeshStandardMaterial({color:0xa4492f,roughness:.82});
+  const roofDummy=new THREE.Object3D();
+  for(const side of[-1,1]){
+    const tiles=new THREE.InstancedMesh(tileGeo,tileMat,60);
+    let index=0;
+    for(let row=0;row<6;row++){
+      const x=side*(.18+row*.34);
+      const y=3.75-row*.34*Math.tan(.55);
+      for(let col=0;col<10;col++){
+        roofDummy.position.set(x,y,-1.62+col*.36);
+        roofDummy.rotation.set(0,0,side===1?-.55:.55);
+        roofDummy.updateMatrix();
+        tiles.setMatrixAt(index++,roofDummy.matrix);
+      }
+    }
+    tiles.castShadow=true;
+    tiles.receiveShadow=true;
+    g.add(tiles);
+  }
+  // Окна и ставни на фасаде
+  for(const x of[-1.2,1.2]){
+    part(g,box(.7,.9,.08),0x26384a,x,2.0,1.65);
+    part(g,box(.18,.95,.06),0x4e321e,x-.44,2.0,1.68);
+    part(g,box(.18,.95,.06),0x4e321e,x+.44,2.0,1.68);
+  }
+  // Дверь с параметрами для будущей анимации
+  const hinge=new THREE.Group();
+  hinge.name='astrion_door';
+  hinge.position.set(0,.5,1.78);
+  g.add(hinge);
+  part(hinge,box(1.0,1.9,.12),0x6e4a2b,.5,.95,0);
+  hinge.userData.closed=0;
+  hinge.userData.open=-1.18;
+  hinge.userData.wantOpen=false;
+  // Две ступени крыльца
+  part(g,box(1.6,.15,.4),0x8b877f,0,.075,2.0);
+  part(g,box(1.6,.15,.4),0x8b877f,0,.225,1.78);
+  // Дымовая труба
+  part(g,box(.6,2.0,.6),0x9a958a,1.5,4.2,-.8);
+}},
  lumber:{n:'Лесопилка',w:20,st:0,job:'Лесоруб',res:'wood',rate:.5,make:g=>{house(g,4.5,3,0x8a6238,0x4f3b28);for(let i=0;i<4;i++)part(g,new THREE.CylinderGeometry(.3,.3,3,8),0x9b7047,3.4,.3+(i>1?.55:0),(i%2)*.65-.3).rotation.x=Math.PI/2}},
  plot:{n:'Участок поля',w:8,st:3,job:'Земледелец',res:'crop',rate:.55,make:g=>{
   const soil=part(g,new THREE.BoxGeometry(8,.16,8),0x6a482b,0,.08,0);
