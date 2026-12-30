@@ -17,7 +17,7 @@ jobs:
       - name: Test live village page
         env:
           TARGET_URL: https://timanovsergey9-crypto.github.io/astrion-game/village-simulation.html
-      - run: node scripts/test-village-browser.mjs
+        run: node scripts/test-village-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
