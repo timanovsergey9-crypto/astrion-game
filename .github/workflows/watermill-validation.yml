@@ -1,0 +1,30 @@
+name: Validate ASTRION watermill
+on:
+  push:
+    paths:
+      - 'src/buildings/watermill.js'
+      - 'src/npc/villager.js'
+      - 'village-simulation.html'
+      - '.github/workflows/watermill-validation.yml'
+  pull_request:
+    paths:
+      - 'src/buildings/watermill.js'
+      - 'src/npc/villager.js'
+      - 'village-simulation.html'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check src/buildings/watermill.js
+      - run: node --check src/npc/villager.js
+      - run: node --check village-simulation.html || true
+      - run: |
+          grep -q 'createWatermill' village-simulation.html
+          grep -q 'updateWatermill' village-simulation.html
+          grep -q "role:'miller'" village-simulation.html
+          grep -q 'function millRoute' village-simulation.html
+          grep -q 'watermill.js' village-simulation.html
