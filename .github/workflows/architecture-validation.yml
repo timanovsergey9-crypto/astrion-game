@@ -1,0 +1,23 @@
+name: Architecture module validation
+on:
+  push:
+    paths:
+      - "src/buildings/**"
+      - "architecture-showcase.html"
+      - ".github/workflows/architecture-validation.yml"
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check architecture module syntax
+        run: node --check src/buildings/house-generator.js
+      - name: Check showcase module wiring
+        run: |
+          grep -q 'type="importmap"' architecture-showcase.html
+          grep -q "createHouse,createSettlement" architecture-showcase.html
+          grep -q 'value="0">Строительная площадка' architecture-showcase.html
