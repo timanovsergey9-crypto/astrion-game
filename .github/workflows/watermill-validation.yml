@@ -21,7 +21,6 @@ jobs:
           node-version: 20
       - run: node --check src/buildings/watermill.js
       - run: node --check src/npc/villager.js
-      - run: node --check village-simulation.html || true
       - run: |
           grep -q 'createWatermill' village-simulation.html
           grep -q 'updateWatermill' village-simulation.html
