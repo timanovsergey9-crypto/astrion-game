@@ -264,30 +264,31 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
   walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='inside'||p.phase==='leaving');
   if(walking){
-   const step=Math.min(l,3.2*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
+   const step=Math.min(l,2.4*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
    let bx=nx,bz=nz;
-   // Buildings are solid obstacles. The assigned building is passable only through its doorway.
-   for(const b of builds){if(b===target)continue;
-    const rx=b.type==='house'?3.0:b.type==='lumber'?4.2:b.type==='farm'?5.0:3.4;
-    const rz=b.type==='house'?2.5:b.type==='lumber'?3.4:b.type==='farm'?4.0:3.0;
-    const ox=bx-b.x,oz=bz-b.z;
-    if(Math.abs(ox)<rx&&Math.abs(oz)<rz){
-     const px=rx-Math.abs(ox),pz=rz-Math.abs(oz);
-     if(px<pz)bx=b.x+Math.sign(ox||1)*(rx+.12);else bz=b.z+Math.sign(oz||1)*(rz+.12);
+   const blocked=(x,z)=>{
+    const h=H(x,z),oldH=H(g.x,g.z);
+    if(h<1.6||Math.abs(h-oldH)>.65)return true;
+    for(const b of builds){
+     if(b===target)continue;
+     const rx=b.type==='house'?3.0:b.type==='lumber'?4.2:b.type==='farm'?5.0:3.4;
+     const rz=b.type==='house'?2.5:b.type==='lumber'?3.4:b.type==='farm'?4.0:3.0;
+     if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
+    for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
+    return false;
+   };
+   if(blocked(bx,bz)){
+    const xClear=!blocked(nx,g.z),zClear=!blocked(g.x,nz);
+    if(xClear&&zClear){if(Math.abs(dx)>Math.abs(dz))bz=g.z;else bx=g.x}
+    else if(xClear)bz=g.z;
+    else if(zClear)bx=g.x;
+    else{bx=g.x;bz=g.z}
    }
    g.x=bx;g.z=bz;p.g.rotation.y=Math.atan2(dx,dz)
   }
-  const moved=Math.hypot(g.x-p.lastX,g.z-p.lastZ);
-  if(walking&&moved<.012)p.stuckTimer+=dt;else p.stuckTimer=0;
   p.lastX=g.x;p.lastZ=g.z;
-  if(p.stuckTimer>1.8&&target){
-   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
-   g.x=target.x+(p.slot%2===0?-.7:.7);g.z=target.z+depth+1.35;g.y=H(g.x,g.z);
-   p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.stuckTimer=0;
-   if(target.g.userData.door)target.g.userData.door.userData.wantOpen=false;
-  }
-  g.y=H(g.x,g.z)+(walking?Math.abs(Math.sin(p.t*9))*.06:0);
+  g.y=H(g.x,g.z);
   const r=p.rig,sw=walking?Math.sin(p.t*8):Math.sin(p.t*1.5)*.035;
   r.legL.rotation.x=sw*.72;r.legR.rotation.x=-sw*.72;
   r.armL.rotation.x=p.phase==='inside'?Math.sin(p.t*5)*.42:-sw*.48-.06;
