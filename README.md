@@ -1,33 +1,33 @@
-# ASTRION — First Kingdom
+# ASTRION — единая основная версия
 
-**Original open-world fantasy survival and civilization game by TIMANOV.**
+**ASTRION** — оригинальная стратегия и симулятор живой цивилизации в мире Эльдарии, проект TIMANOV.
 
-ASTRION is being developed around a first-person voxel-inspired sandbox: explore, mine, craft, build and survive, then grow a settlement with autonomous inhabitants, professions, happiness, trade and civic governance. Its world, art, materials, creatures and systems are original.
+## Единственная основная игровая сборка
 
-## Prototypes
+Открывайте игру по одной ссылке:
 
-- **[First-person 3D sandbox](./prototype-3d.html)** — experimental Three.js scene with Android touch joystick and swipe-look, block mining/placement, stone deposits, starter crafting recipes, simple house/farm/well/apiary/wall construction, villagers with prototype jobs, home locations, hunger/thirst needs and day/night work/rest routines, occasional traveller arrivals, a basic happiness/voting prototype, deer/rabbits/boars with flee behaviour and simple hunting, persistent hunted-animal state, a day/night lighting cycle and in-game clock, animated bees, honey/wax and farm yields, food/water needs, and local saves for player data, villager jobs/home locations/needs, settlement structures and world block changes, plus periodic autosave.
-- **[Isometric technical prototype](./index.html)** — earlier Canvas prototype for basic movement, resource gathering and simple building.
+**https://timanovsergey9-crypto.github.io/astrion-game/**
 
-For the 3D test, open `prototype-3d.html` in a modern browser with internet access (Three.js loads from a free CDN). The prototype includes Android touch controls; desktop mouse and keyboard are also supported. Browser performance varies by device. This is an experimental technical build, not a finished game.
+Каноническая страница игры: `village-simulation.html`.
 
-## Planned core systems
+В эту сборку входят:
+- процедурная архитектура поселения и шесть типов домов;
+- жители с профессиями, распорядком и анимацией;
+- мельница с вращающимся механизмом и маршрутом мельника;
+- общий 3D-мир поселения, камера и интерфейс управления временем.
 
-1. First-person exploration, editable terrain, gathering, inventory and crafting.
-2. Food, safe drinking water, farming, hunting, fishing and cooking.
-3. Biomes, wildlife, caves, ores, bees, apiaries, honey and wax.
-4. Autonomous villagers with needs, schedules, skills, relationships and personal goals.
-5. Newcomers and travellers who may settle, find work and build their own homes.
-6. Player-built villages, towns, walls, towers and castles.
-7. Happiness, taxes, public trust, protests and citizen votes that can remove an unpopular ruler.
-8. Trade, defence, combat and later player-led armies.
+Старые игровые адреса (`index.html`, `prototype-3d.html`, `astrion-world.html`) перенаправляют в единую основную сборку. Они больше не являются самостоятельными версиями игры.
 
-## Long-term eras
+## Вспомогательные материалы разработки
 
-Kingdoms → Industry → Technology → Galactic Empires.
+- `strategy-map.html` — отдельный просмотрщик стратегической карты Эльдарии, не самостоятельная игровая сборка.
+- `architecture-showcase.html` — мастерская просмотра архитектуры, не самостоятельная игровая сборка.
+- `src/` и `data/` — общие игровые модули и данные мира.
 
-## Development approach
+## Правило разработки
 
-Build a fun, stable single-player experience first. Multiplayer is a later milestone after the world simulation and server architecture are proven. The project is zero-budget for now and must use original or properly licensed assets. Do not copy Minecraft's branding, textures, sounds, characters or code.
+Все новые игровые функции должны интегрироваться в каноническую сборку `village-simulation.html` и использовать общие модули из `src/`. Не создавать параллельные игровые версии и не дублировать системы без необходимости.
 
-**Status:** early prototypes only. The 3D test now records mined/placed block changes in local browser storage and autosaves periodically. Saves stay on the same browser/device; there are no cloud/server saves, multiplayer, online accounts, finished art, or commercial release features yet.
+## Текущий статус
+
+Это развиваемый прототип единой 3D-сборки, а не законченный релиз. Карта мира, автономная цивилизация, экономика, строительство, армия, сохранения и сетевые функции ещё требуют последовательной интеграции. Не считать вспомогательные просмотрщики готовыми игровыми системами.
