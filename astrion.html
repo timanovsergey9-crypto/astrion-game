@@ -212,10 +212,37 @@ function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
   if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<9)||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
   if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return say('Лесопилке нужен лес рядом');
   res.wood-=T.w}
- const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g};g.userData.b=b;g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){say('Построено: '+T.n);assign();save()}ui()}
-function assign(){people.forEach(p=>{p.work=null;p.home=null;p.job='Без работы'});
- let i=0;for(const b of builds.filter(b=>b.type==='house'))for(let k=0;k<4&&i<people.length;k++)people[i++].home=b;
- let j=0;for(const b of builds)if(TYPES[b.type].job)for(let k=0;k<2&&j<people.length;k++){const p=people[j++];p.work=b;p.job=TYPES[b.type].job}}
+ const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g};g.userData.b=b;g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){
+   assign();
+   if(type==='quarry'&&!people.some(p=>p.work===builds[builds.length-1])){
+    const cap=builds.filter(b=>b.type==='house').length*4;
+    for(let q=0;q<2;q++)if(people.length<cap)addPerson();
+    assign();
+   }
+   const lastB=builds[builds.length-1],wc=people.filter(p=>p.work===lastB).length;
+   say('Построено: '+T.n+(TYPES[type].job?(wc?' · рабочих: '+wc:' · НЕТ РАБОЧИХ'):''));
+   save()
+  }ui()}
+function assign(){
+  people.forEach(p=>{p.work=null;p.home=null;p.job='Без работы'});
+  let i=0;
+  for(const b of builds.filter(b=>b.type==='house'))
+    for(let k=0;k<4&&i<people.length;k++)people[i++].home=b;
+  const jobBuildings=builds.filter(b=>TYPES[b.type].job);
+  let j=0;
+  // Сначала каждому зданию с работой — по 1 работнику
+  for(const b of jobBuildings){
+    if(j>=people.length)break;
+    const p=people[j++];
+    p.work=b;p.job=TYPES[b.type].job;
+  }
+  // Потом добираем до 2 работников
+  for(const b of jobBuildings){
+    if(j>=people.length)break;
+    const cnt=people.filter(p=>p.work===b).length;
+    if(cnt<2){const p=people[j++];p.work=b;p.job=TYPES[b.type].job;}
+  }
+}
 const say=t=>{$('info').textContent=t};
 function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🌾 ${res.food|0}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
 for(const k in TYPES){const b=document.createElement('button');b.textContent=TYPES[k].n+' 🪵'+TYPES[k].w;b.onclick=()=>{sel=sel===k?null:k;[...$('bar').children].forEach(c=>c.classList.remove('on'));if(sel)b.classList.add('on')};$('bar').appendChild(b)}
@@ -270,7 +297,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    tx=target.x+((slot%7)-3)*.85;
    tz=target.z+((Math.floor(slot/7)%5)-2)*1.15;
   }else if(target){
-   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
+   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?3.2:2.1;
    const doorZ=target.z+depth,lane=0;
    if(p.phase==='outside'){
     tx=target.x+lane;tz=doorZ+1.15;
