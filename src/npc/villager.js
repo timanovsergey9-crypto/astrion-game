@@ -1,6 +1,6 @@
 // ASTRION — detailed procedural humanoid NPCs with skeletal-style pivot animation.
 // Three.js is injected by the caller. No voxel geometry or external character assets.
-export const NPC_ROLES = Object.freeze(["farmer","woodcutter","blacksmith","guard","merchant","builder","villager"]);
+export const NPC_ROLES = Object.freeze(["farmer","woodcutter","blacksmith","guard","merchant","builder","miller","villager"]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 function seeded(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
@@ -10,7 +10,7 @@ function sphere(T,parent,mat,pos,scale,segments=16){const o=mesh(T,parent,new T.
 function limb(T,parent,mat,a,b,r1,r2){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=new T.Vector3().subVectors(B,A);const o=mesh(T,parent,new T.CylinderGeometry(r2,r1,d.length(),10,1),mat,A.clone().add(B).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o;}
 function makeMaterials(T,rand,role){
  const skin=[0xc78e68,0xd5a17a,0xb97855,0xe0b28a][Math.floor(rand()*4)];
- const cloth=role==="guard"?0x394e64:role==="farmer"?0x65784a:role==="blacksmith"?0x4b4c50:role==="merchant"?0x7b4e43:role==="builder"?0x876b42:0x536b78;
+ const cloth=role==="guard"?0x394e64:role==="farmer"?0x65784a:role==="blacksmith"?0x4b4c50:role==="merchant"?0x7b4e43:role==="builder"?0x876b42:role==="miller"?0x9a8b68:0x536b78;
  return {skin:material(T,skin),cloth:material(T,cloth),cloth2:material(T,role==="guard"?0x273747:0x3c4b4b),leather:material(T,0x51382b),dark:material(T,0x282522),hair:material(T,[0x34251e,0x5a3825,0x92704a,0x252326][Math.floor(rand()*4)]),metal:material(T,0x777e7d,.32,.75),eye:material(T,0x211d19,.3),white:material(T,0xe5ded0),accent:material(T,role==="guard"?0xb18a4d:0xb38a55),sole:material(T,0x292522),tool:material(T,role==="blacksmith"?0x777d7e:0x765238)};
 }
 function addBoot(T,parent,M,x,z){const g=new T.Group();g.position.set(x,.16,z);parent.add(g);mesh(T,g,new T.BoxGeometry(.23,.2,.38),M.sole,[0,0,.045]);mesh(T,g,new T.BoxGeometry(.22,.08,.28),M.leather,[0,.12,0]);return g;}
@@ -34,7 +34,7 @@ function addTool(T,root,M,role){
  if(role==="farmer"){mesh(T,g,new T.CylinderGeometry(.025,.035,.68,8),M.tool,[0,-.08,0]);mesh(T,g,new T.BoxGeometry(.28,.055,.12),M.metal,[.08,-.39,0],[0,0,-.3]);}
  else if(role==="woodcutter"||role==="builder"){mesh(T,g,new T.CylinderGeometry(.025,.035,.7,8),M.tool,[0,-.06,0]);mesh(T,g,new T.BoxGeometry(.16,.28,.1),M.metal,[0,.31,0],[0,0,-.3]);}
  else if(role==="guard"){mesh(T,g,new T.CylinderGeometry(.025,.025,.7,8),M.leather,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.28,.38,.07),M.metal,[.02,.37,0]);}
- else if(role==="blacksmith"){mesh(T,g,new T.CylinderGeometry(.025,.035,.55,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.32,.12,.12),M.metal,[.02,.25,0]);}
+ else if(role==="blacksmith"){mesh(T,g,new T.CylinderGeometry(.025,.035,.55,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.32,.12,.12),M.metal,[.02,.25,0]);}\n else if(role==="miller"){mesh(T,g,new T.CylinderGeometry(.025,.03,.5,8),M.tool,[0,-.05,0]);mesh(T,g,new T.BoxGeometry(.22,.16,.18),M.accent,[.03,.22,0]);}
  else {mesh(T,g,new T.BoxGeometry(.34,.28,.22),M.leather,[0,-.12,0]);}
  return g;
 }
@@ -71,7 +71,7 @@ export function createVillager(T,{role="villager",seed=1,name="Житель",pos
  // profession-specific headwear
  if(role==="farmer")mesh(T,head,new T.CylinderGeometry(.25,.25,.045,16),M.accent,[0,.39,0]);
  if(role==="guard"){mesh(T,head,new T.CylinderGeometry(.21,.17,.22,12),M.metal,[0,.43,0]);mesh(T,head,new T.BoxGeometry(.3,.045,.26),M.accent,[0,.34,.015]);}
- if(role==="builder"||role==="blacksmith")mesh(T,head,new T.SphereGeometry(.25,12,8,0,Math.PI*2,0,Math.PI/2),M.accent,[0,.38,0]);
+ if(role==="builder"||role==="blacksmith"||role==="miller")mesh(T,head,new T.SphereGeometry(.25,12,8,0,Math.PI*2,0,Math.PI/2),M.accent,[0,.38,0]);
  const tool=addTool(T,root,M,role);
  // shadow disk, belt pouch, visible small details
  sphere(T,root,material(T,0x18221e),[0,.025,0],[.25,.025,.19],12);
@@ -96,7 +96,7 @@ export function updateVillager(npc,delta,time,command={}){
  r.torso.rotation.z=action==="work"?Math.sin(phase*1.7)*.09:0;
  r.head.rotation.y=command.lookAt!==undefined?clamp(command.lookAt,-.7,.7):Math.sin(time*.7+u.phase)*.12;
  r.head.rotation.x=action==="work"?.12:Math.sin(time*.9+u.phase)*.025;
- r.tool.visible=["farmer","woodcutter","builder","guard","blacksmith"].includes(u.role);
+ r.tool.visible=["farmer","woodcutter","builder","guard","blacksmith","miller"].includes(u.role);
  if(action==="work"&&r.tool.visible){r.tool.rotation.x=Math.sin(phase*1.7)*.35;r.tool.rotation.z=Math.sin(phase*1.7)*.15;}else{r.tool.rotation.set(0,0,0);}
  if(command.heading!==undefined)u.heading=command.heading;
  npc.rotation.y=lerp(npc.rotation.y,u.heading,Math.min(1,d*5));
