@@ -74,7 +74,10 @@ export function sampleHeight(x,y) {
 
   // The river cuts a continuous descending valley from the northern range to the sea.
   const r = nearestRiver(x,y);
-  const riverSurface = 1720 - 2050*(r.along/r.total);
+  // The main river reaches the central lake at (125,105). From that
+  // confluence downstream it remains at sea level, never rising again.
+  const lakeAlong = nearestRiver(125,105).along;
+  const riverSurface = 1720 * Math.max(0, 1 - r.along / lakeAlong);
   const channelEnvelope = riverSurface + Math.max(0,r.distance-0.35)*95;
   h = Math.min(h, channelEnvelope);
 
