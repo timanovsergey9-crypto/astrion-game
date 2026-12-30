@@ -1,0 +1,20 @@
+name: Eldaria terrain validation
+
+on:
+  push:
+    paths:
+      - "src/world/eldaria-terrain.js"
+      - "scripts/validate-eldaria.mjs"
+      - ".github/workflows/terrain-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate terrain model
+        run: node scripts/validate-eldaria.mjs
