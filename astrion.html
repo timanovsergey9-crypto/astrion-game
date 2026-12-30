@@ -459,7 +459,7 @@ function sim(){ticks++;for(const p of people)if(p.work){if(p.work.type==='plot')
   if(res.food<=0&&people.length>1){const p=people.pop();scene.remove(p.g);say(p.name+' уходит из-за голода');assign()}
   else if(people.length<cap&&res.food>30){addPerson();assign();say('Прибыл новый поселенец')}save()}ui()}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.1);last=now;acc+=dt;while(acc>=1){sim();acc--}
- clock=(clock+dt/300)%1;const day=THREE.MathUtils.clamp(Math.sin((clock-.25)*Math.PI*2)+.4,.12,1);
+ clock=(clock+dt/300)%1;for(const b of builds)if(b.type==='mill'&&b.g.userData.millRotor)b.g.userData.millRotor.rotation.z+=dt*.75;const day=THREE.MathUtils.clamp(Math.sin((clock-.25)*Math.PI*2)+.4,.12,1);
  sky.set(0x0b1330).lerp(C.set(0x9fc3e6),day);scene.fog.color.copy(sky);sun.intensity=day*2.2;hemi.intensity=.4+day;
  sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
  const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
