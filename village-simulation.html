@@ -67,7 +67,7 @@ jobs.forEach((j,i)=>{
 document.querySelector('#population').textContent=npcs.length;
 let paused=false,speed=1,gameMinutes=8*60,showLabels=true,selected=null,elapsed=0,food=64;
 function destination(n){const hour=(gameMinutes/60)%24;if(hour>=6&&hour<12)return n.work;if(hour>=12&&hour<13)return [0,0];if(hour>=13&&hour<18)return n.work;if(hour>=18&&hour<22)return n.home;return n.home;}
-function buildMillRoute(n,target){
+function millRoute(n,target){
  const x=n.npc.position.x,z=n.npc.position.z;
  const atMill=x>10&&z<-7.5;
  const atCenter=Math.abs(x)<5&&Math.abs(z)<5;
@@ -124,7 +124,7 @@ if(n.job.millWorker){
  if(targetChanged){
   n.routeIndex=0;
   n._lastWorkTarget=[target[0],target[1]];
-  n._millRoute=buildMillRoute(n,target);
+  n._millRoute=millRoute(n,target);
  }
  const route=n._millRoute||[[target[0],target[1]]];
  let waypoint=route[Math.min(n.routeIndex,route.length-1)];
