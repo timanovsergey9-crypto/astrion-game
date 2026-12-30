@@ -1,0 +1,28 @@
+name: Browser test ASTRION village
+on:
+  workflow_run:
+    workflows: ["Deploy ASTRION to GitHub Pages"]
+    types: [completed]
+jobs:
+  browser-test:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test live village page
+        env:
+          TARGET_URL: https://timanovsergey9-crypto.github.io/astrion-game/village-simulation.html
+      - run: node scripts/test-village-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: village-browser-test
+          path: |
+            village-test.png
+            village-test-report.json
+          if-no-files-found: ignore
