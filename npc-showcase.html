@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASTRION — Жители Эльдарии</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10171a;color:#eee7d7;font:14px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;top:12px;left:14px;padding:12px 15px;background:#111b20dd;border:1px solid #b69a614a}b{display:block;color:#d9bd80;letter-spacing:.18em;font:600 19px Georgia}small{color:#aab1ad;letter-spacing:.12em;font-size:10px}
+.panel{position:absolute;right:14px;top:14px;width:min(280px,calc(100vw - 28px));padding:13px;background:#111b20e8;border:1px solid #b69a6155}.panel h2{margin:0 0 6px;color:#e4c98c;font:normal 18px Georgia}.panel p{font-size:12px;color:#c5c8c0;line-height:1.5;margin:0 0 10px}select,button{width:100%;margin-top:7px;padding:9px;background:#263437;color:#f2ead8;border:1px solid #88784f;border-radius:3px}label{display:block;font-size:11px;color:#b8b8ac;margin-top:8px}.hint{position:absolute;left:14px;bottom:12px;padding:8px 11px;background:#111b20cc;color:#bfc3bb;font-size:11px}
+@media(max-width:600px){.panel{top:auto;bottom:10px;right:10px;width:185px;padding:9px}.panel p{display:none}.panel h2{font-size:15px}header{top:10px;left:10px}.hint{left:10px;bottom:10px;max-width:calc(100vw - 210px);font-size:9px}}
+</style></head><body>
+<canvas id="view"></canvas><header><b>ASTRION</b><small>ЖИВЫЕ ЖИТЕЛИ ЭЛЬДАРИИ</small></header>
+<aside class="panel"><h2>Мастерская NPC</h2><p>Детализированные процедурные персонажи, профессии, одежда и циклы движения. Вращайте камеру и наблюдайте за жителями.</p>
+<label>Профессия</label><select id="role"><option value="farmer">Фермер</option><option value="woodcutter">Дровосек</option><option value="blacksmith">Кузнец</option><option value="guard">Стражник</option><option value="merchant">Торговец</option><option value="builder">Строитель</option><option value="villager">Житель</option></select>
+<label>Анимация</label><select id="action"><option value="idle">Ожидание</option><option value="walk">Ходьба</option><option value="work">Работа</option><option value="carry">Перенос груза</option><option value="talk">Разговор</option></select>
+<button id="crowd">Показать группу жителей</button><button id="single">Один персонаж</button></aside>
+<div class="hint">Палец / мышь — вращение · колесо / жест — приближение</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {createVillager,createVillageNPCs,updateVillager} from './src/npc/villager.js';
+const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ba9a5);scene.fog=new THREE.Fog(0x9ba9a5,35,90);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,180);camera.position.set(10,8,13);const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;
+scene.add(new THREE.HemisphereLight(0xe4efff,0x554633,2));const sun=new THREE.DirectionalLight(0xffe2b4,3);sun.position.set(-12,20,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x59664b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+let crowd=null,solo=null;function clear(){if(crowd){scene.remove(crowd);crowd.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});crowd=null;}if(solo){scene.remove(solo);solo.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});solo=null;}}
+function one(){clear();solo=createVillager(THREE,{role:document.querySelector('#role').value,seed:481,name:'Арен'});scene.add(solo);controls.target.set(0,1,0);camera.position.set(4,3.2,5);}
+function group(){clear();crowd=createVillageNPCs(THREE,{count:14,seed:2026,radius:7});scene.add(crowd);controls.target.set(0,0,0);camera.position.set(13,11,17);}
+document.querySelector('#role').onchange=one;document.querySelector('#action').onchange=()=>{};document.querySelector('#crowd').onclick=group;document.querySelector('#single').onclick=one;
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+const clock=new THREE.Clock();let elapsed=0;function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();elapsed+=dt;const action=document.querySelector('#action').value;if(solo)updateVillager(solo,dt,elapsed,{action});if(crowd)crowd.children.forEach((npc,i)=>{const a=elapsed*.24+i*2.399,r=3.5+(i%4)*1.1;const target=[Math.cos(a)*r,0,Math.sin(a)*r];updateVillager(npc,dt,elapsed,{action:i%4===0?'work':i%3===0?'talk':'walk',target,moveSpeed:.5+(i%3)*.12});});controls.update();renderer.render(scene,camera);}one();animate();
+</script></body></html>
