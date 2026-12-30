@@ -115,10 +115,9 @@ const TYPES={
   // Деревянный производственный сарай с открытым входом.
   const wood=0x765034,woodLight=0xa0784e,woodDark=0x49301f,stone=0x77736a;
   part(g,box(4.8,.18,3.5),stone,0,.09,0);
-  part(g,box(4.5,2.35,.16),woodDark,0,1.35,-1.66);
+  g.userData.interiorWall=part(g,box(4.5,2.35,.16),woodDark,0,1.35,-1.66);
   part(g,box(.16,2.35,3.35),woodDark,-2.18,1.35,0);
   part(g,box(.16,2.35,3.35),woodDark,2.18,1.35,0);
-  g.userData.interiorWall=part(g,box(4.5,2.35,.12),wood,0,1.35,-1.58);
   for(const x of[-2.18,2.18]){
     part(g,box(.22,2.75,.22),woodLight,x,1.42,1.55);
     part(g,box(.22,2.75,.22),woodLight,x,1.42,-1.58);
@@ -128,7 +127,7 @@ const TYPES={
   const roofR=part(g,box(2.65,.18,3.85),woodDark,1.18,2.85,0);roofR.rotation.z=.48;
   part(g,box(.12,.12,3.85),woodLight,0,3.52,0);
   // Дверь с тем же именем и параметрами, которые использует логика жителей.
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-.52,.12,1.78);g.add(door);
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(-.52,.12,1.58);g.add(door);
   part(door,box(1.04,1.95,.14),woodDark,.52,.98,0);
   for(let x=.12;x<1;x+=.22)part(door,box(.055,1.82,.045),woodLight,x,.98,.09);
   for(const y of[.22,1.72])part(door,box(1.02,.09,.08),woodLight,.52,y,.12);
