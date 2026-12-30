@@ -248,7 +248,7 @@ el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
 const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
 // симуляция: фиксированный шаг 1 с
 let acc=0,ticks=0,last=performance.now();
-function sim(){ticks++;for(const p of people)if(p.work&&p.inside&&p.phase==='inside')res[TYPES[p.work.type].res]+=TYPES[p.work.type].rate/2;
+function sim(){ticks++;for(const p of people)if(p.work&&((p.inside&&p.phase==='inside')||p.work.type==='farm'))res[TYPES[p.work.type].res]+=TYPES[p.work.type].rate/2;
  res.food=Math.max(0,res.food-people.length*.08);
  if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
   if(res.food<=0&&people.length>1){const p=people.pop();scene.remove(p.g);say(p.name+' уходит из-за голода');assign()}
@@ -263,7 +263,13 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let targetDoor=target?.g?.userData?.door||null;if(target&&!targetDoor){target.g.traverse(o=>{if(!targetDoor&&o.name==='astrion_door')targetDoor=o});if(targetDoor)target.g.userData.door=targetDoor}
   if(p.door!==targetDoor){p.door=targetDoor}
   let tx=g.x,tz=g.z,walking=false;
-  if(target){
+  if(target?.type==='farm'){
+   // Ферма — открытое поле: каждый работник получает отдельную точку между грядками.
+   p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;
+   const slot=p.slot||0;
+   tx=target.x+((slot%7)-3)*.85;
+   tz=target.z+((Math.floor(slot/7)%5)-2)*1.15;
+  }else if(target){
    const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
    const doorZ=target.z+depth,lane=0;
    if(p.phase==='outside'){
