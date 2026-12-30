@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTRION — дом</title>
+<style>body{margin:0;overflow:hidden;background:#9fc3e6}canvas{display:block;touch-action:none}button{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:10px;border:1px solid #4f7fe8;background:#0d1830;color:#fff}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script></head>
+<body><button id="b">День / ночь</button>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc3e6);scene.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment()).texture;
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);cam.position.set(14,9,18);
+const ctl=new OrbitControls(cam,R.domElement);ctl.target.set(0,3,0);ctl.maxPolarAngle=1.5;ctl.enableDamping=true;ctl.minDistance=7;ctl.maxDistance=45;
+const sun=new THREE.DirectionalLight(0xffe0b0,3);sun.position.set(10,16,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15});sun.shadow.bias=-.0004;scene.add(sun);
+function tex(base,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<6000;i++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*.09})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*3)}draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const M=(map,o={})=>new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:2,roughness:.9,envMapIntensity:.4,...o});
+const grain=x=>{x.strokeStyle='rgba(30,15,5,.45)';for(let i=0;i<60;i++){const y=Math.random()*256;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(80,y+6,170,y-6,256,y);x.stroke()}};
+const wood=M(tex('#5a3a22',grain)),plank=M(tex('#6e4a2b',x=>{grain(x);x.fillStyle='#24140a';for(let i=0;i<256;i+=42)x.fillRect(i,0,4,256)}));
+const plaster=M(tex('#d9cbaa',()=>{},2,1),{side:THREE.DoubleSide}),stone=M(tex('#8b877f',()=>{})),clay=M(tex('#a4492f',()=>{})),dirt=M(tex('#8a7354',()=>{},1,5));
+const glass=new THREE.MeshStandardMaterial({color:0x26384a,roughness:.08,metalness:.6,emissive:0xffa844,emissiveIntensity:0});
+function add(geo,mat,x,y,z,p=scene){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const box=(a,b,c,mat,x,y,z,p)=>add(new THREE.BoxGeometry(a,b,c),mat,x,y,z,p);
+add(new THREE.CircleGeometry(40,48),M(tex('#56793a',()=>{},14,14)),0,0,0).rotation.x=-Math.PI/2;
+box(1.6,.06,9,dirt,0,.03,7.5);
+function many(geo,mat,list,p=scene){const m=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D(),c=new THREE.Color();list.forEach(([x,y,z,ry=0],i)=>{o.position.set(x,y,z);o.rotation.y=ry;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setScalar(.72+Math.random()*.4))});m.castShadow=m.receiveShadow=true;p.add(m)}
+// каменный цоколь
+box(7.8,1,5.8,stone,0,.5,0);
+const st=[];for(let r=0;r<3;r++){const y=.17+r*.33,o=r%2*.3;for(let x=-3.7+o;x<3.8;x+=.66)st.push([x,y,2.95],[x,y,-2.95]);for(let z=-2.6+o;z<2.7;z+=.66)st.push([3.95,y,z,Math.PI/2],[-3.95,y,z,Math.PI/2])}
+many(new THREE.BoxGeometry(.6,.29,.22),stone,st);
+// стены и каркас
+box(7.9,3,5.9,plaster,0,2.5,0);
+for(const z of[2.99,-2.99]){for(const y of[1.08,2.55,3.92])box(8.1,.18,.14,wood,0,y,z);for(const x of[-3.95,-2.7,-.85,.85,2.7,3.95])box(.18,3,.15,wood,x,2.5,z);for(const s of[-1,1])box(.13,1.9,.12,wood,s*3.35,3.22,z).rotation.z=s*.7}
+for(const x of[3.99,-3.99]){for(const y of[1.08,2.55,3.92])box(.14,.18,6,wood,x,y,0);for(const z of[-1.5,0,1.5])box(.14,3,.18,wood,x,2.5,z)}
+// фронтоны и черепичная крыша
+const rise=2.8,k=rise/3,ridge=4+rise,a=Math.atan(k),L=Math.hypot(3.5,3.5*k);
+const tri=new THREE.Shape([new THREE.Vector2(-3,4),new THREE.Vector2(3,4),new THREE.Vector2(0,ridge)]);
+for(const x of[-3.95,3.95]){add(new THREE.ShapeGeometry(tri),plaster,x,0,0).rotation.y=Math.PI/2;box(.18,rise,.18,wood,x*1.01,4+rise/2,0)}
+for(const s of[-1,1]){const g=new THREE.Group();g.position.y=ridge;g.rotation.x=s*a;scene.add(g);box(9,.14,L,wood,0,0,s*L/2,g);
+ const t=[];for(let r=0;r<12;r++)for(let i=0;i<23;i++)t.push([-4.5+i*.4+(r%2)*.2,.13+(r%2)*.015,s*(L-.2-r*(L-.3)/12)]);
+ many(new THREE.BoxGeometry(.37,.09,.55),clay,t,g);
+ for(const x of[-4.55,4.6])box(.16,.24,L,wood,x,.05,s*L/2,g)}
+add(new THREE.CylinderGeometry(.2,.2,9.3,10),clay,0,ridge+.16,0).rotation.z=Math.PI/2;
+// труба
+box(.8,3,.8,stone,2.4,5.9,-1.2);box(1,.2,1,stone,2.4,7.45,-1.2);
+// дверь и окна
+box(1.3,2.1,.16,plank,0,2.05,3.03);box(1.6,.16,.3,wood,0,3.18,3.05);box(1.8,.25,.7,stone,0,.85,3.35);box(2,.3,.9,stone,0,.45,3.65);box(2.2,.3,1,stone,0,.15,3.95);
+add(new THREE.SphereGeometry(.07),new THREE.MeshStandardMaterial({color:0x222222,metalness:1,roughness:.35}),.4,2,3.15);
+function win(x,y,z,ry){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);box(1,1,.08,glass,0,0,0,g);for(const s of[-.52,0,.52])box(.09,1.14,.14,wood,s,0,.02,g);for(const s of[-.52,0,.52])box(1.14,.09,.14,wood,0,s,.02,g);for(const s of[-1,1])box(.42,1.1,.08,plank,s*.8,0,.04,g);box(1.3,.12,.32,wood,0,-.66,.1,g)}
+for(const x of[-1.85,1.85]){win(x,2.5,3.04,0);win(x,2.5,-3.04,Math.PI)}
+for(const x of[4.05,-4.05]){win(x,2.5,.75,Math.sign(x)*Math.PI/2);win(x,5,0,Math.sign(x)*Math.PI/2)}
+// забор и бочки
+const posts=[];for(let x=-7;x<=7;x+=.7)if(Math.abs(x)>1.2)posts.push([x,.55,7]);for(let z=-5;z<7;z+=.7)posts.push([-7,.55,z],[7,.55,z]);
+many(new THREE.BoxGeometry(.14,1.1,.14),wood,posts);
+for(const s of[-1,1]){box(5.8,.1,.08,wood,s*4.1,.8,7);box(.08,.1,12,wood,s*7,.8,1)}
+for(const [x,z] of[[4.8,2],[4.9,.9]]){add(new THREE.CylinderGeometry(.42,.42,1.1,14),plank,x,.55,z);for(const y of[.25,.85])add(new THREE.CylinderGeometry(.44,.44,.08,14),stone,x,y,z)}
+// дым, свет в окнах
+const smoke=[...Array(8)].map(()=>add(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,depthWrite:false}),0,0,0));smoke.forEach(m=>m.castShadow=false);
+const lamp=new THREE.PointLight(0xffa040,0,12);lamp.position.set(0,3,4.5);scene.add(lamp);
+let night=false;document.getElementById('b').onclick=()=>{night=!night;sun.intensity=night?.25:3;sun.color.set(night?0x8fb0ff:0xffe0b0);scene.background.set(night?0x0b1330:0x9fc3e6);R.toneMappingExposure=night?.6:1;glass.emissiveIntensity=night?2.5:0;lamp.intensity=night?25:0};
+R.setAnimationLoop(time=>{smoke.forEach((m,i)=>{const t=(time*.00018+i/8)%1;m.position.set(2.4+t*t*2,7.7+t*3.5,-1.2);m.scale.setScalar(.4+t*1.4);m.material.opacity=.4*(1-t)});ctl.update();R.render(scene,cam)});
+onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+</script></body></html>
