@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>ASTRION — Центральная долина</title>
+<style>
+body{margin:0;overflow:hidden;background:#0a1224;color:#e8eefc;font:14px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+.p{position:fixed;background:#0d1830e6;border:1px solid #3d6bd6;border-radius:12px;padding:8px 10px}
+#top{top:8px;left:8px;right:8px}#info{bottom:76px;left:8px;right:8px;min-height:18px}
+#bar{bottom:8px;left:8px;right:8px;display:flex;gap:5px}
+button{flex:1;background:#15284d;color:#e8eefc;border:1px solid #4f7fe8;border-radius:9px;padding:8px 2px;font-size:12px}
+button.on{background:#2f66e0}
+</style></head><body>
+<div class="p" id="top"></div><div class="p" id="info">Один палец — двигать, два — масштаб и поворот. Выберите здание и коснитесь земли.</div><div class="p" id="bar"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id),V=THREE.Vector3;
+const scene=new THREE.Scene(),sky=new THREE.Color(0x9fc3e6);scene.background=sky;scene.fog=new THREE.Fog(sky,200,620);
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,1,900);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;document.body.appendChild(R.domElement);
+const hemi=new THREE.HemisphereLight(0xcfe4ff,0x55603a,1.4),sun=new THREE.DirectionalLight(0xffe4bd,2);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,far:500});scene.add(hemi,sun,sun.target);
+// рельеф: долина, река, горы на севере
+const river=x=>60+Math.sin(x*.02)*30;
+function H(x,z){let h=6+Math.sin(x*.031)*3+Math.cos(z*.027)*3+Math.sin((x+z)*.07)*1.2;
+ const m=Math.max(0,(-z-90)/100);h+=m*m*30*(1+.4*Math.sin(x*.05)*Math.cos(z*.06));
+ const c=Math.max(0,1-Math.hypot(x,z)/70);h+=(7-h)*Math.min(1,c*2);
+ const d=Math.abs(z-river(x));if(d<22)h-=(h+3)*(1-d/22);
+ const e=Math.max(Math.abs(x),Math.abs(z));if(e>250)h-=(e-250)*.4;return h}
+const tg=new THREE.PlaneGeometry(600,600,220,220);tg.rotateX(-Math.PI/2);
+const pos=tg.attributes.position,col=[],C=new THREE.Color();
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=H(x,z);pos.setY(i,h);
+ C.set(h<1.6?0xbfae7a:h<14?0x5f8a42:h<24?0x776f5e:0xeef3f8);C.offsetHSL(0,0,(Math.sin(x*.9)*Math.cos(z*.7))*.025);col.push(C.r,C.g,C.b)}
+tg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));tg.computeVertexNormals();
+const mat=o=>new THREE.MeshStandardMaterial({roughness:.9,...o});
+const ground=new THREE.Mesh(tg,mat({vertexColors:true}));ground.receiveShadow=true;scene.add(ground);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat({color:0x2b6f9e,transparent:true,opacity:.85,roughness:.15,metalness:.3}));water.rotation.x=-Math.PI/2;water.position.y=.6;scene.add(water);
+// леса (временные модели)
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const trees=[];
+while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&h<18&&Math.hypot(x,z)>40&&Math.sin(x*.045)+Math.cos(z*.05)>.1)trees.push([x,h,z,.7+rnd()*.8])}
+function forest(geo,color,y){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;scene.add(m)}
+forest(new THREE.CylinderGeometry(.25,.4,2,6),0x5d4027,1);forest(new THREE.ConeGeometry(1.8,3.4,8),0x2f5a32,3);forest(new THREE.ConeGeometry(1.3,2.8,8),0x3b6b3a,4.6);
+function part(g,geo,color,x,y,z){const m=new THREE.Mesh(geo,mat({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m}
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+function house(g,w,d,wall,roof){part(g,box(w,2.6,d),wall,0,1.3,0);const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;part(g,box(.9,1.6,.15),0x4a2f1c,0,.8,d/2);for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
+const TYPES={
+ house:{n:'Дом',w:30,st:0,make:g=>house(g,4,3.2,0xc9ae86,0x8a3f2c)},
+ lumber:{n:'Лесопилка',w:20,st:0,job:'Лесоруб',res:'wood',rate:.5,make:g=>{house(g,4.5,3,0x8a6238,0x4f3b28);for(let i=0;i<4;i++)part(g,new THREE.CylinderGeometry(.3,.3,3,8),0x9b7047,3.4,.3+(i>1?.55:0),(i%2)*.65-.3).rotation.x=Math.PI/2}},
+ farm:{n:'Ферма',w:25,st:0,job:'Фермер',res:'food',rate:.7,make:g=>{for(let i=-3;i<=3;i++){part(g,box(8,.2,.6),0x6b4a2b,0,.1,i);part(g,box(8,.5,.25),0xd9b84a,0,.4,i)}}},
+ quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
+const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
+let res={wood:120,stone:40,food:60},builds=[],people=[],sel=null,clock=.35;
+function addPerson(){const g=new THREE.Group(),c=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580][people.length%4];
+ part(g,new THREE.CapsuleGeometry(.32,.7,3,8),c,0,1,0);part(g,new THREE.SphereGeometry(.27,10,8),0xd9a97f,0,1.85,0);
+ g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);people.push({g,name:names[people.length%10]+(people.length>9?' '+people.length:''),age:18+people.length*7%40,job:'Без работы',work:null,home:null,t:rnd()*9})}
+function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
+ if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);
+  if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return say('Здесь нельзя: вода или крутой склон');
+  if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<9)||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
+  if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return say('Лесопилке нужен лес рядом');
+  res.wood-=T.w}
+ const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g};g.userData.b=b;builds.push(b);if(!free){say('Построено: '+T.n);assign();save()}ui()}
+function assign(){people.forEach(p=>{p.work=null;p.home=null;p.job='Без работы'});
+ let i=0;for(const b of builds.filter(b=>b.type==='house'))for(let k=0;k<4&&i<people.length;k++)people[i++].home=b;
+ let j=0;for(const b of builds)if(TYPES[b.type].job)for(let k=0;k<2&&j<people.length;k++){const p=people[j++];p.work=b;p.job=TYPES[b.type].job}}
+const say=t=>{$('info').textContent=t};
+function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🌾 ${res.food|0}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
+for(const k in TYPES){const b=document.createElement('button');b.textContent=TYPES[k].n+' 🪵'+TYPES[k].w;b.onclick=()=>{sel=sel===k?null:k;[...$('bar').children].forEach(c=>c.classList.remove('on'));if(sel)b.classList.add('on')};$('bar').appendChild(b)}
+const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
+function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,b:builds.map(b=>[b.type,b.x,b.z])}))}catch(e){}}
+let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
+if(data){res=data.res;clock=data.clock;data.b.forEach(b=>place(...b,true));for(let i=0;i<data.n;i++)addPerson()}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
+assign();ui();
+// камера
+const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
+function camUpdate(){look.x=THREE.MathUtils.clamp(look.x,-230,230);look.z=THREE.MathUtils.clamp(look.z,-230,230);look.y=Math.max(1,H(look.x,look.z));
+ cam.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*dist,look.y+Math.sin(pitch)*dist,look.z+Math.cos(yaw)*Math.cos(pitch)*dist);cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+4);cam.lookAt(look)}
+function pan(dx,dz){const k=dist*.0016;look.x-=(dx*Math.cos(yaw)+dz*Math.sin(yaw))*k;look.z-=(-dx*Math.sin(yaw)+dz*Math.cos(yaw))*k}
+const zoom=f=>dist=THREE.MathUtils.clamp(dist*f,20,240);
+const ptr=new Map();let moved=0;const el=R.domElement,ray=new THREE.Raycaster();
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(!ptr.size)moved=0;else moved=99;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+el.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);
+ const o=[...ptr].find(([id])=>id!==e.pointerId)?.[1];
+ if(o){const a=Math.hypot(p.x-o.x,p.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(b>1)zoom(a/b);let da=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(p.y-o.y,p.x-o.x);da=Math.atan2(Math.sin(da),Math.cos(da));yaw+=da}
+ else if(e.buttons&2){yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.004,.35,1.35)}else pan(dx,dy);
+ p.x=e.clientX;p.y=e.clientY};
+el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10||ptr.size||e.button===2)return;
+ ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+ if(sel){const h=ray.intersectObject(ground)[0];if(h)place(sel,h.point.x,h.point.z);return}
+ const h=ray.intersectObjects([...builds.map(b=>b.g),...people.map(p=>p.g)],true)[0];if(!h)return;
+ let o=h.object;while(o.parent!==scene)o=o.parent;
+ const p=people.find(p=>p.g===o);if(p)say(`${p.name}, ${p.age} лет · ${p.job} · ${p.home?'есть жильё':'без жилья'}`);else if(o.userData.b){const b=o.userData.b;say(`${TYPES[b.type].n} · людей: ${people.filter(q=>q.work===b||q.home===b).length}`)}};
+el.onpointercancel=e=>ptr.delete(e.pointerId);
+el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
+const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
+// симуляция: фиксированный шаг 1 с
+let acc=0,ticks=0,last=performance.now();
+function sim(){ticks++;for(const p of people)if(p.work)res[TYPES[p.work.type].res]+=TYPES[p.work.type].rate/2;
+ res.food=Math.max(0,res.food-people.length*.08);
+ if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
+  if(res.food<=0&&people.length>1){const p=people.pop();scene.remove(p.g);say(p.name+' уходит из-за голода');assign()}
+  else if(people.length<cap&&res.food>30){addPerson();assign();say('Прибыл новый поселенец')}save()}ui()}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.1);last=now;acc+=dt;while(acc>=1){sim();acc--}
+ clock=(clock+dt/300)%1;const day=THREE.MathUtils.clamp(Math.sin((clock-.25)*Math.PI*2)+.4,.12,1);
+ sky.set(0x0b1330).lerp(C.set(0x9fc3e6),day);scene.fog.color.copy(sky);sun.intensity=day*2.2;hemi.intensity=.4+day;
+ sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
+ const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
+ for(const p of people){p.t+=dt;const at=p.t%24<12&&p.work?p.work:p.home||{x:0,z:0};
+  const tx=at.x+Math.sin(p.age)*3.5,tz=at.z+3+Math.cos(p.age),g=p.g.position,dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
+  if(l>.3){const step=Math.min(l,3*dt);g.x+=dx/l*step;g.z+=dz/l*step}g.y=H(g.x,g.z)+(l>.3?Math.abs(Math.sin(p.t*9))*.15:0)}
+ camUpdate();R.render(scene,cam)}
+addEventListener('pagehide',save);
+onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+requestAnimationFrame(loop);
+</script></body></html>
