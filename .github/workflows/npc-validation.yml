@@ -1,0 +1,33 @@
+name: Validate ASTRION NPC system
+on:
+  push:
+    paths:
+      - "src/npc/**"
+      - "npc-showcase.html"
+      - "docs/npc/**"
+      - ".github/workflows/npc-validation.yml"
+  pull_request:
+    paths:
+      - "src/npc/**"
+      - "npc-showcase.html"
+jobs:
+  npc-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check NPC module syntax
+        run: node --check src/npc/villager.js
+      - name: Check showcase wiring
+        run: |
+          grep -q "createVillager,createVillageNPCs,updateVillager" npc-showcase.html
+          grep -q "src/npc/villager.js" npc-showcase.html
+          grep -q "id=\"action\"" npc-showcase.html
+          grep -q "id=\"role\"" npc-showcase.html
+      - name: Check exported API
+        run: |
+          grep -q "export function createVillager" src/npc/villager.js
+          grep -q "export function updateVillager" src/npc/villager.js
+          grep -q "export function createVillageNPCs" src/npc/villager.js
