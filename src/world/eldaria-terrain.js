@@ -74,7 +74,7 @@ export function sampleHeight(x,y) {
 
   // The river cuts a continuous descending valley from the northern range to the sea.
   const r = nearestRiver(x,y);
-  const riverSurface = 1720 - 1690*(r.along/r.total);
+  const riverSurface = 1720 - 2050*(r.along/r.total);
   const channelEnvelope = riverSurface + Math.max(0,r.distance-0.35)*95;
   h = Math.min(h, channelEnvelope);
 
