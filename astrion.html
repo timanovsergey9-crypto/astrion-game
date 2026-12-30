@@ -70,54 +70,34 @@ const TYPES={
   for(const z of[-4,4])part(g,new THREE.BoxGeometry(8,.09,.09),0x8a6038,0,.62,z);
 }},
  mill:{n:'Мельница',w:35,st:15,job:'Мельник',res:'flour',rate:.4,make:g=>{
-  // Компактная башенная мельница с разнесёнными деталями и правильной геометрией крыльев
-  const tower=part(g,new THREE.CylinderGeometry(1.12,1.48,3.85,12),0xb8aa91,0,1.925,0);
-  tower.material=tower.material.clone();g.userData.interiorWall=tower;
-  // Каменные швы по окружности башни
-  for(let y=.45;y<3.65;y+=.62){
-    const radius=1.48-(y/3.85)*.36;
-    part(g,new THREE.CylinderGeometry(radius+.012,radius+.012,.045,12),0x817967,0,y,0);
-  }
-  for(let y=.82;y<3.45;y+=.88)for(let k=0;k<12;k++){
-    const a=k*Math.PI/6+(Math.floor(y*2)%2)*.1,radius=1.48-(y/3.85)*.36;
-    part(g,box(.28,.045,.045),0xd0c2a8,Math.sin(a)*radius,y,Math.cos(a)*radius).rotation.y=a;
-  }
-  // Небольшая деревянная надстройка и отдельная коническая крыша
-  part(g,new THREE.CylinderGeometry(1.13,1.2,.18,12),0x493326,0,3.9,0);
-  part(g,new THREE.ConeGeometry(1.28,1.05,10),0x704638,0,4.48,0);
-  part(g,new THREE.CylinderGeometry(.12,.15,.2,8),0x493326,0,5.08,0);
-  // Дверь на передней стороне башни
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-.38,.05,1.34);g.add(door);
-  part(door,box(.76,1.48,.12),0x503321,.38,.72,0);
-  for(let y=.22;y<1.4;y+=.28)part(door,box(.7,.04,.14),0x815b37,.38,y,0);
+  // Новая каменная башня, деревянная надстройка и четыре парусных крыла.
+  const stone=0xb9ad98,shadowStone=0x817766,wood=0x573820,woodLight=0x987044;
+  part(g,new THREE.CylinderGeometry(1.12,1.62,4.05,16),stone,0,2.025,0);
+  for(let row=0;row<6;row++){const y=.42+row*.61,rad=1.59-row*.075;for(let k=0;k<16;k++){const a=(k+(row%2)*.5)*Math.PI/8;const block=part(g,box(.57,.48,.105),row%3===0?0xc8bda8:row%3===1?0xb2a58f:0x9f927d,Math.sin(a)*rad,y,Math.cos(a)*rad);block.rotation.y=a;}}
+  part(g,new THREE.CylinderGeometry(1.58,1.68,.28,16),shadowStone,0,.2,0);
+  part(g,new THREE.CylinderGeometry(1.17,1.2,.2,16),wood,0,4.08,0);
+  part(g,new THREE.CylinderGeometry(1.08,1.16,.72,8),0x765034,0,4.48,0);
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;const post=part(g,box(.13,.72,.14),wood,Math.sin(a)*1.02,4.48,Math.cos(a)*1.02);post.rotation.y=a;}
+  part(g,new THREE.ConeGeometry(1.38,.92,8),0x594036,0,5.25,0);
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(-.42,.08,1.48);g.add(door);
+  part(door,box(.82,1.62,.14),wood,.42,.8,0);
+  for(let x=.12;x<.78;x+=.19)part(door,box(.045,1.43,.035),woodLight,x,.8,.09);
+  for(const y of[.22,1.36])part(door,box(.78,.09,.08),0x38271d,.42,y,.12);
+  part(door,new THREE.SphereGeometry(.065,10,8),0xc4a36a,.72,.78,.15);
   door.userData.closed=0;door.userData.open=-1.12;
-  // Два узких окна с рамами, расположены ниже механизма
-  for(const x of[-.68,.68]){
-    part(g,box(.3,.52,.07),0x332b24,x,2.55,1.02);
-    for(const dx of[-.19,.19])part(g,box(.045,.64,.09),0x493020,x+dx,2.55,1.07);
-    for(const y of[2.22,2.88])part(g,box(.42,.045,.09),0x493020,x,y,1.07);
-    part(g,box(.035,.46,.1),0xc0a16c,x,2.55,1.12);
+  for(const x of[-.72,.72]){part(g,box(.38,.62,.09),0x33271f,x,2.7,1.06);part(g,box(.27,.48,.035),0x9b7549,x,2.7,1.12);for(const dx of[-.2,.2])part(g,box(.055,.72,.12),wood,x+dx,2.7,1.13);for(const y of[2.34,3.06])part(g,box(.46,.06,.12),wood,x,y,1.13);}
+  const hubY=3.72,hubZ=1.58,axle=part(g,new THREE.CylinderGeometry(.16,.16,.72,12),woodLight,0,hubY,1.28);axle.rotation.x=Math.PI/2;
+  const rotor=new THREE.Group();rotor.name='millRotor';rotor.position.set(0,hubY,hubZ);g.add(rotor);
+  for(let i=0;i<4;i++){const wing=new THREE.Group();wing.rotation.z=i*Math.PI/2;rotor.add(wing);part(wing,box(.19,2.95,.18),wood,0,1.62,0);
+    const levels=[.28,.92,1.62,2.32,2.92],widths=[.34,.52,.68,.82,.9];
+    for(let j=0;j<4;j++){const y0=levels[j],y1=levels[j+1],w0=widths[j],w1=widths[j+1],shape=new THREE.Shape();shape.moveTo(-w0/2,y0);shape.lineTo(w0/2,y0);shape.lineTo(w1/2,y1);shape.lineTo(-w1/2,y1);shape.closePath();const sail=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshStandardMaterial({color:0xe1d5b9,roughness:.92,side:THREE.DoubleSide}));sail.position.z=.105;sail.castShadow=true;sail.receiveShadow=true;wing.add(sail);}
+    for(let j=0;j<levels.length;j++)part(wing,box(widths[j]+.12,.085,.12),woodLight,0,levels[j],.12);
+    const edge=part(wing,box(.09,2.72,.1),wood,0,1.6,.16);edge.position.x=widths[4]/2;
+    part(wing,box(.1,.34,.12),wood,0,3.02,0);
   }
-  // Передняя ось и ступица
-  const hubY=3.72,hubZ=1.82;
-  const axle=part(g,new THREE.CylinderGeometry(.13,.13,.72,10),0xb08a55,0,hubY,1.48);axle.rotation.x=Math.PI/2;
-  const hub=part(g,new THREE.CylinderGeometry(.24,.24,.42,12),0x4b3020,0,hubY,1.9);hub.rotation.x=Math.PI/2;
-  // Четыре одинаковых крыла: каждое собрано вокруг одной оси, без наложения балок в стороне от центра
-  const rotor=new THREE.Group();rotor.position.set(0,hubY,hubZ);g.add(rotor);
-  for(let i=0;i<4;i++){
-    const sail=new THREE.Group();sail.rotation.z=i*Math.PI/2;rotor.add(sail);
-    part(sail,box(.14,2.12,.12),0x654126,0,1.08,0);
-    for(const d of[.48,1.02,1.62]){
-      const width=d===.48?.48:d===1.02?.68:.82;
-      part(sail,box(width,.085,.1),0x946b42,0,d,0);
-      // Светлая парусина между поперечинами
-      part(sail,box(width*.82,.34,.035),0xc9b58e,0,d+.24,.075);
-    }
-    part(sail,box(.1,.42,.1),0x4b3020,0,1.92,0);
-  }
-  part(g,new THREE.SphereGeometry(.25,12,10),0x987044,0,hubY,2.15);
-  // Низкий каменный порог у входа
-  part(g,box(1.75,.14,.42),0x817967,0,.07,1.45);
+  part(g,new THREE.CylinderGeometry(.27,.27,.5,12),0x4a3020,0,hubY,1.92).rotation.x=Math.PI/2;
+  part(g,new THREE.SphereGeometry(.2,12,10),woodLight,0,hubY,2.2);
+  part(g,box(1.9,.16,.48),shadowStone,0,.08,1.53);
 }}, barn:{n:'Амбар',w:28,st:12,make:g=>{
   // Новый силуэт: высокий амбар с каменным основанием и выразительным фронтоном
   for(const z of[-2.18,2.18])for(let x=-2.45;x<=2.46;x+=.82){
