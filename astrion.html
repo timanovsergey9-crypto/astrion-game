@@ -88,7 +88,6 @@ const TYPES={
   part(g,box(1.7,.16,1.5),0x6b4530,3.4,1.38,-3.2);
   part(g,box(.8,1.0,.08),0x5a3d22,3.4,.5,-2.55);
 }},
- quarry:},
  quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
 let res={wood:120,stone:40,food:60},builds=[],people=[],sel=null,clock=.35;
