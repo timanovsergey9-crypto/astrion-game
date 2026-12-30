@@ -117,6 +117,39 @@ function addPerson(){
   part(leg,new THREE.CapsuleGeometry(.105,.35,4,8),0x51483e,0,-.2,0);
   part(leg,new THREE.BoxGeometry(.17,.11,.29),0x49382d,0,-.43,.055);
  }
+ // Дополнительная проработка одежды, кистей и обуви
+ // Ворот туники и центральная застёжка
+ const collarL=part(g,new THREE.BoxGeometry(.095,.12,.075),trim,-.105,1.405,.145);collarL.rotation.z=-.28;
+ const collarR=part(g,new THREE.BoxGeometry(.095,.12,.075),trim,.105,1.405,.145);collarR.rotation.z=.28;
+ part(g,new THREE.SphereGeometry(.018,8,7),0xd8c18a,0,1.34,.181);
+ part(g,new THREE.SphereGeometry(.014,8,7),0xd8c18a,0,1.27,.181);
+ // Швы и нижний край одежды
+ for(const x of[-.17,.17]){
+  const seam=part(g,new THREE.BoxGeometry(.012,.43,.012),trim,x,1.12,.177);
+  seam.material=matc(trim);
+ }
+ part(g,new THREE.BoxGeometry(.43,.025,.018),trim,0,.865,.16);
+ // Наручи, манжеты и пальцы на обеих руках
+ for(const [arm,x] of [[armL,-.29],[armR,.29]]){
+  const cuff=part(arm,new THREE.CylinderGeometry(.083,.083,.055,10),trim,0,-.315,0);
+  cuff.rotation.x=Math.PI/2;
+  for(let f=0;f<4;f++){
+   const finger=part(arm,new THREE.CapsuleGeometry(.014,.055,2,5),skin,-.038+f*.025,-.475,.025);
+   finger.rotation.z=(f-1.5)*-.08;
+  }
+  const thumb=part(arm,new THREE.CapsuleGeometry(.015,.045,2,5),skin,x<0?.075:-.075,-.425,.045);
+  thumb.rotation.z=x<0?-.7:.7;
+ }
+ // Пряжка ремня и небольшая сумка сбоку
+ part(g,new THREE.BoxGeometry(.09,.075,.025),0xb58a45,.09,.82,.17);
+ part(g,new THREE.BoxGeometry(.055,.045,.012),0x55402b,.09,.82,.19);
+ const pouch=part(g,new THREE.BoxGeometry(.12,.14,.075),0x765237,-.22,.91,.06);
+ pouch.rotation.z=-.12;
+ // Голенища и подошвы обуви
+ for(const x of[-.12,.12]){
+  part(g,new THREE.CylinderGeometry(.105,.11,.07,9),trim,x,.43,.005);
+  part(g,new THREE.BoxGeometry(.18,.035,.31),0x241e1a,x,.315,.055);
+ }
  const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
