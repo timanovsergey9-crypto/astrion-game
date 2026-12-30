@@ -1,0 +1,28 @@
+name: Validate ASTRION village simulation
+on:
+  push:
+    paths:
+      - "village-simulation.html"
+      - "src/npc/**"
+      - "src/buildings/**"
+      - ".github/workflows/village-simulation-validation.yml"
+  pull_request:
+    paths:
+      - "village-simulation.html"
+      - "src/npc/**"
+      - "src/buildings/**"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check src/npc/villager.js
+      - run: node --check src/buildings/house-generator.js
+      - run: |
+          grep -q "createVillager" village-simulation.html
+          grep -q "createHouse" village-simulation.html
+          grep -q "function destination" village-simulation.html
+          grep -q "function activity" village-simulation.html
