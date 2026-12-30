@@ -42,7 +42,7 @@ function forest(geo,color,y){const m=new THREE.InstancedMesh(geo,mat({color}),tr
 forest(new THREE.CylinderGeometry(.25,.4,2,6),0x5d4027,1);forest(new THREE.ConeGeometry(1.8,3.4,8),0x2f5a32,3);forest(new THREE.ConeGeometry(1.3,2.8,8),0x3b6b3a,4.6);
 function part(g,geo,color,x,y,z){const m=new THREE.Mesh(geo,mat({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m}
 const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
-function house(g,w,d,wall,roof){part(g,box(w,2.6,d),wall,0,1.3,0);const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;part(g,box(.9,1.6,.15),0x4a2f1c,0,.8,d/2);for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
+function house(g,w,d,wall,roof){part(g,box(w,2.6,d),wall,0,1.3,0);const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(-.45,.05,d/2+.08);g.add(hinge);part(hinge,box(.9,1.6,.15),0x4a2f1c,.45,.75,0);hinge.userData.closed=0;hinge.userData.open=-1.18;for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
 const TYPES={
  house:{n:'Дом',w:30,st:0,make:g=>house(g,4,3.2,0xc9ae86,0x8a3f2c)},
  lumber:{n:'Лесопилка',w:20,st:0,job:'Лесоруб',res:'wood',rate:.5,make:g=>{house(g,4.5,3,0x8a6238,0x4f3b28);for(let i=0;i<4;i++)part(g,new THREE.CylinderGeometry(.3,.3,3,8),0x9b7047,3.4,.3+(i>1?.55:0),(i%2)*.65-.3).rotation.x=Math.PI/2}},
@@ -171,7 +171,7 @@ function addPerson(){
  const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
- people.push({g,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,rig:{armL,armR,legL,legR,head,torso}});
+ people.push({g,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,rig:{armL,armR,legL,legR,head,torso}});
 }
 function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);
@@ -179,7 +179,7 @@ function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
   if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<9)||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
   if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return say('Лесопилке нужен лес рядом');
   res.wood-=T.w}
- const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g};g.userData.b=b;builds.push(b);if(!free){say('Построено: '+T.n);assign();save()}ui()}
+ const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g};g.userData.b=b;g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){say('Построено: '+T.n);assign();save()}ui()}
 function assign(){people.forEach(p=>{p.work=null;p.home=null;p.job='Без работы'});
  let i=0;for(const b of builds.filter(b=>b.type==='house'))for(let k=0;k<4&&i<people.length;k++)people[i++].home=b;
  let j=0;for(const b of builds)if(TYPES[b.type].job)for(let k=0;k<2&&j<people.length;k++){const p=people[j++];p.work=b;p.job=TYPES[b.type].job}}
@@ -215,7 +215,7 @@ el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
 const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
 // симуляция: фиксированный шаг 1 с
 let acc=0,ticks=0,last=performance.now();
-function sim(){ticks++;for(const p of people)if(p.work)res[TYPES[p.work.type].res]+=TYPES[p.work.type].rate/2;
+function sim(){ticks++;for(const p of people)if(p.work&&p.inside&&p.phase==='inside')res[TYPES[p.work.type].res]+=TYPES[p.work.type].rate/2;
  res.food=Math.max(0,res.food-people.length*.08);
  if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
   if(res.food<=0&&people.length>1){const p=people.pop();scene.remove(p.g);say(p.name+' уходит из-за голода');assign()}
@@ -225,16 +225,59 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  sky.set(0x0b1330).lerp(C.set(0x9fc3e6),day);scene.fog.color.copy(sky);sun.intensity=day*2.2;hemi.intensity=.4+day;
  sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
  const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
- for(const p of people){p.t+=dt;const at=p.t%24<12&&p.work?p.work:p.home||{x:0,z:0};
-  const tx=at.x+Math.sin(p.age)*3.5,tz=at.z+3+Math.cos(p.age),g=p.g.position,dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz),walking=l>.3;
-  if(walking){const step=Math.min(l,3*dt);g.x+=dx/l*step;g.z+=dz/l*step;p.g.rotation.y=Math.atan2(dx,dz)}
+ for(const p of people){
+  p.t+=dt;const g=p.g.position,homeVisit=p.home&&(!p.work||p.t%36>24),target=homeVisit?p.home:p.work;
+  const targetDoor=target?.g?.userData?.door||null;
+  if(p.door!==targetDoor){p.door=targetDoor}
+  let tx=g.x,tz=g.z,walking=false;
+  if(target){
+   const depth=target.type==='house'?2.0:target.type==='lumber'?1.9:target.type==='quarry'?1.35:2.1;
+   const doorZ=target.z+depth;
+   if(p.phase==='outside'){
+    tx=target.x+Math.sin(p.age)*.35;tz=doorZ+1.15;
+    if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
+   }else if(p.phase==='entering'){
+    tx=target.x+Math.sin(p.age)*.25;tz=doorZ-.9;
+    if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=false;if(targetDoor)targetDoor.userData.wantOpen=false}
+   }else if(p.phase==='inside'){
+    p.taskTimer-=dt;
+    if(p.taskTimer<=0){p.phase='leaving';p.inside=false;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=true}
+   }else if(p.phase==='leaving'){
+    tx=target.x+Math.sin(p.age)*.25;tz=doorZ+1.25;
+    if(Math.hypot(tx-g.x,tz-g.z)<.5){p.phase='outside';if(targetDoor)targetDoor.userData.wantOpen=false}
+   }
+  }else{
+   p.phase='outside';p.inside=false;p.g.visible=true;
+   tx=Math.sin(p.t*.23+ p.age)*7;tz=Math.cos(p.t*.19+p.age)*7;
+  }
+  let dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
+  walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='leaving');
+  if(walking){
+   const step=Math.min(l,2.6*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
+   let bx=nx,bz=nz;
+   // Buildings are solid obstacles. The assigned building is passable only through its doorway.
+   for(const b of builds){if(b===target)continue;
+    const rx=b.type==='house'?3.0:b.type==='lumber'?4.2:b.type==='farm'?5.0:3.4;
+    const rz=b.type==='house'?2.5:b.type==='lumber'?3.4:b.type==='farm'?4.0:3.0;
+    const ox=bx-b.x,oz=bz-b.z;
+    if(Math.abs(ox)<rx&&Math.abs(oz)<rz){
+     const px=rx-Math.abs(ox),pz=rz-Math.abs(oz);
+     if(px<pz)bx=b.x+Math.sign(ox||1)*(rx+.12);else bz=b.z+Math.sign(oz||1)*(rz+.12);
+    }
+   }
+   g.x=bx;g.z=bz;p.g.rotation.y=Math.atan2(dx,dz)
+  }
   g.y=H(g.x,g.z)+(walking?Math.abs(Math.sin(p.t*9))*.06:0);
   const r=p.rig,sw=walking?Math.sin(p.t*8):Math.sin(p.t*1.5)*.035;
   r.legL.rotation.x=sw*.72;r.legR.rotation.x=-sw*.72;
-  r.armL.rotation.x=-sw*.48-.06;r.armR.rotation.x=sw*.48-.06;
+  r.armL.rotation.x=p.phase==='inside'?Math.sin(p.t*5)*.42:-sw*.48-.06;
+  r.armR.rotation.x=p.phase==='inside'?-Math.sin(p.t*5)*.42:sw*.48-.06;
   r.torso.rotation.z=walking?Math.sin(p.t*4)*.025:0;
-  r.head.rotation.y=Math.sin(p.t*.8)*.045;r.head.rotation.x=Math.sin(p.t*1.2)*.018
+  r.head.rotation.y=Math.sin(p.t*.8)*.045;r.head.rotation.x=Math.sin(p.t*1.2)*.018;
  }
+ // Door leaves ease smoothly toward open/closed angles.
+ for(const b of builds){const d=b.g.userData.door;if(d){const want=d.userData.wantOpen?d.userData.open:d.userData.closed;d.rotation.y+=(want-d.rotation.y)*Math.min(1,dt*5)}}
+
  camUpdate();R.render(scene,cam)}
 addEventListener('pagehide',save);
 onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
