@@ -7,8 +7,8 @@ body{margin:0;overflow:hidden;background:#0a1224;color:#e8eefc;font:14px system-
 canvas{display:block;touch-action:none}
 .p{position:fixed;background:#0d1830e6;border:1px solid #3d6bd6;border-radius:12px;padding:8px 10px}
 #top{top:8px;left:8px;right:8px}#info{bottom:76px;left:8px;right:8px;min-height:18px}
-#bar{bottom:8px;left:8px;right:8px;display:flex;gap:5px}
-button{flex:1;background:#15284d;color:#e8eefc;border:1px solid #4f7fe8;border-radius:9px;padding:8px 2px;font-size:12px}
+#bar{bottom:8px;left:8px;right:8px;display:flex;gap:5px;overflow-x:auto;white-space:nowrap}
+button{flex:0 0 auto;min-width:78px;background:#15284d;color:#e8eefc;border:1px solid #4f7fe8;border-radius:9px;padding:8px 2px;font-size:12px}
 button.on{background:#2f66e0}
 </style></head><body>
 <div class="p" id="top"></div><div class="p" id="info">Один палец — двигать, два — масштаб и поворот. Выберите здание и коснитесь земли.</div><div class="p" id="bar"></div>
@@ -88,7 +88,8 @@ const TYPES={
    part(g,new THREE.BoxGeometry(1.05,.72,.72),row?0x806044:0x9a754c,-1.6+i*1.6,.42+row*.78,-1.35);
    part(g,new THREE.BoxGeometry(.9,.06,.06),0x4b3426,-1.6+i*1.6,.76+row*.78,-.96);
   }
-}} quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
+}},
+ quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
 let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35;
 function addPerson(){
@@ -217,7 +218,7 @@ function addPerson(){
 function place(type,x,z,free,crop){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);if((T.st||0)>res.stone)return say('Не хватает камня: нужно '+T.st);
   if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return say('Здесь нельзя: вода или крутой склон');
-  if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<9)||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
+  if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<(type==='plot'&&b.type==='plot'?7.8:9))||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
   if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return say('Лесопилке нужен лес рядом');
   res.wood-=T.w;res.stone-=T.st||0}
  const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g,crop:crop||cropSel||'wheat'};g.userData.b=b;g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){
@@ -258,7 +259,7 @@ for(const [key,label] of [['wheat','Пшеница'],['potato','Картофел
 const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
 function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,b:builds.map(b=>[b.type,b.x,b.z,b.crop])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;data.b.forEach(b=>place(b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson()}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson()}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
 assign();ui();
 // камера
 const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
@@ -373,7 +374,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    const blocked=(x,z)=>{
     const h=H(x,z),oldH=H(g.x,g.z);
     const doorway=!!target&&Math.abs(x-target.x)<.72&&z>target.z+.25&&z<target.z+3.6;
-    const farmWorkArea=target?.type==='farm'&&Math.hypot(x-target.x,z-target.z)<6.2;
+    const farmWorkArea=(target?.type==='farm'||target?.type==='plot')&&Math.hypot(x-target.x,z-target.z)<6.2;
     if(!doorway&&!farmWorkArea&&(h<1.6||Math.abs(h-oldH)>.65))return true;
     const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot';
     if(!skipColl)for(const b of builds){
