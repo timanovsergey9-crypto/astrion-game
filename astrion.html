@@ -61,11 +61,23 @@ function addPerson(){
  const torso=part(g,new THREE.CapsuleGeometry(.24,.48,5,10),clothes,0,1.13,0);torso.scale.set(1,1,0.72);
  part(g,new THREE.BoxGeometry(.48,.12,.3),trim,0,.91,0);
  part(g,new THREE.CylinderGeometry(.245,.19,.12,10),0x55402b,0,.82,0);
+ // Детали одежды: подол туники, швы, ворот, застёжка и поясная сумка
+ part(g,new THREE.CylinderGeometry(.235,.245,.045,12),trim,0,.875,0);
+ part(g,new THREE.BoxGeometry(.13,.16,.035),0xc5a66b,0,.825,.17);
+ part(g,new THREE.BoxGeometry(.115,.19,.12),0x765237,-.19,.79,-.015);
+ part(g,new THREE.BoxGeometry(.045,.28,.018),trim,-.105,1.12,.176);
+ part(g,new THREE.BoxGeometry(.045,.28,.018),trim,.105,1.12,.176);
+ part(g,new THREE.BoxGeometry(.22,.055,.035),trim,0,1.405,.16);
+ for(let q=0;q<3;q++)part(g,new THREE.SphereGeometry(.014,7,6),0xd8c18c,0,1.31-q*.085,.19);
  const neck=part(g,new THREE.CylinderGeometry(.075,.09,.13,8),skin,0,1.48,0);
  const head=part(g,new THREE.SphereGeometry(.205,16,14),skin,0,1.69,0);head.scale.set(.88,1.08,.88);
  const face=part(g,new THREE.SphereGeometry(.17,14,12),skin,0,1.68,.105);face.scale.set(.86,1,.72);
  part(g,new THREE.SphereGeometry(.21,14,10,0,Math.PI*2,0,Math.PI*.48),hair,0,1.78,-.012);
  part(g,new THREE.SphereGeometry(.105,12,8),hair,0,1.83,-.13).scale.set(1,.7,1);
+ // Пряди и затылочная масса волос, варианты причёски у жителей
+ part(g,new THREE.SphereGeometry(.145,12,10),hair,0,1.73,-.135).scale.set(1,1.05,.55);
+ if(i%3===0){const knot=part(g,new THREE.SphereGeometry(.065,10,8),hair,0,1.82,-.19);knot.scale.set(.8,1.15,.8)}
+ if(i%4===1){const fringe=part(g,new THREE.SphereGeometry(.095,10,8),hair,.075,1.79,.105);fringe.scale.set(1.1,.42,.65)}
  // Детализированное лицо: глазницы, глаза, радужка, блики, брови, нос, губы и уши
  const iris=[0x527b68,0x55718c,0x765238,0x4a4038,0x63805a][i%5];
  for(const x of[-.18,.18]){
@@ -110,12 +122,18 @@ function addPerson(){
   const sleeve=part(arm,limbGeo,clothes,0,-.17,0);sleeve.rotation.z=x<0?-.12:.12;
   part(arm,new THREE.SphereGeometry(.085,10,8),skin,0,-.4,.015);
   part(arm,new THREE.CapsuleGeometry(.07,.17,3,7),skin,0,-.39,.015);
+  part(arm,new THREE.CylinderGeometry(.078,.082,.055,9),trim,0,-.31,.015);
+  part(arm,new THREE.SphereGeometry(.067,9,8),skin,0,-.49,.018);
+  part(arm,new THREE.BoxGeometry(.13,.025,.025),trim,0,-.12,.075);
  }
  const legL=new THREE.Group(),legR=new THREE.Group();
  for(const [leg,x] of [[legL,-.12],[legR,.12]]){
   leg.position.set(x,.79,0);g.add(leg);
   part(leg,new THREE.CapsuleGeometry(.105,.35,4,8),0x51483e,0,-.2,0);
   part(leg,new THREE.BoxGeometry(.17,.11,.29),0x49382d,0,-.43,.055);
+  part(leg,new THREE.BoxGeometry(.18,.035,.30),0x282522,0,-.49,.055);
+  part(leg,new THREE.CylinderGeometry(.108,.108,.045,9),trim,0,-.035,0);
+  part(leg,new THREE.BoxGeometry(.035,.22,.012),0x75624b,0,-.2,.108);
  }
  // Дополнительная проработка одежды, кистей и обуви
  // Ворот туники и центральная застёжка
