@@ -47,7 +47,7 @@ const jobs=[
  {role:'merchant',name:'Лиора',home:4,work:[10,0],job:'Торговля'},
  {role:'builder',name:'Корн',home:5,work:[-1,-5],job:'Стройка'},
  {role:'villager',name:'Алия',home:0,work:[3,-1],job:'Дом и община'},
- {role:'villager',name:'Орин',home:4,work:[14,-10.2],job:'Мельник',millWorker:true}
+ {role:'miller',name:'Орин',home:4,work:[14,-10.2],job:'Мельник',millWorker:true}
 ];
 const homePoints=houses.map(h=>h.p),npcs=[];
 jobs.forEach((j,i)=>{const h=homePoints[j.home];const start=j.millWorker?[14, -7.7]:[h[0]+(i%2?.6:-.6),h[1]+2.7];const npc=createVillager(THREE,{role:j.role,seed:100+i*31,name:j.name,position:[start[0],0,start[1]]});scene.add(npc);npcs.push({npc,job:j,home:[h[0],h[1]+2.7],work:j.work,phase:i*.7,need:75+i%3*7,mood:78+i%4*4,selected:false,routeIndex:0});});
