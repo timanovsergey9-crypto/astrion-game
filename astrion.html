@@ -253,7 +253,7 @@ function assign(){
   }
 }
 const say=t=>{$('info').textContent=t};
-function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🌾 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0}  🪨Склад ${res.stone|0}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
+function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🌾 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0} ⚙️Мука ${res.flour|0}  🪨Склад ${res.stone|0}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
 for(const k in TYPES){const b=document.createElement('button');b.textContent=TYPES[k].n+' 🪵'+TYPES[k].w+(TYPES[k].st?' 🪨'+TYPES[k].st:'');b.onclick=()=>{sel=sel===k?null:k;[...$('bar').children].forEach(c=>c.classList.remove('on'));if(sel)b.classList.add('on');if(k==='plot')say('Выберите участок для постройки. Текущая культура: '+cropSel)};$('bar').appendChild(b)}
 for(const [key,label] of [['wheat','Пшеница'],['potato','Картофель'],['carrot','Морковь']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{cropSel=key;say('Выбрана культура: '+label)};$('bar').appendChild(b)}
 const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
