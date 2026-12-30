@@ -51,7 +51,7 @@ function part(g,geo,color,x,y,z){
   return mesh;
 }
 const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
-function house(g,w,d,wall,roof){part(g,box(w,2.6,d),wall,0,1.3,0);const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(-.45,.05,d/2+.08);g.add(hinge);part(hinge,box(.9,1.6,.15),0x4a2f1c,.45,.75,0);hinge.userData.closed=0;hinge.userData.open=-1.18;for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
+function house(g,w,d,wall,roof){const shell=part(g,box(w,2.6,d),wall,0,1.3,0);shell.material=shell.material.clone();g.userData.interiorWall=shell;const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(-.45,.05,d/2+.08);g.add(hinge);part(hinge,box(.9,1.6,.15),0x4a2f1c,.45,.75,0);hinge.userData.closed=0;hinge.userData.open=-1.18;for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
 const TYPES={
  house:{n:'Дом',w:30,st:0,make:g=>house(g,4,3.2,0xc9ae86,0x8a3f2c)},
  lumber:{n:'Лесопилка',w:20,st:0,job:'Лесоруб',res:'wood',rate:.5,make:g=>{house(g,4.5,3,0x8a6238,0x4f3b28);for(let i=0;i<4;i++)part(g,new THREE.CylinderGeometry(.3,.3,3,8),0x9b7047,3.4,.3+(i>1?.55:0),(i%2)*.65-.3).rotation.x=Math.PI/2}},
@@ -247,7 +247,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='entering'){
     tx=target.x+Math.sin(p.age)*.25;tz=doorZ-.9;
-    if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=false;if(targetDoor)targetDoor.userData.wantOpen=false}
+    if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=false}
    }else if(p.phase==='inside'){
     // Житель перемещается внутри помещения, оставаясь скрытым за непрозрачными стенами.
     tx=target.x+Math.sin(p.t*.8+p.age)*.48;tz=target.z+Math.cos(p.t*.65+p.age)*.42;
@@ -286,6 +286,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   r.torso.rotation.z=walking?Math.sin(p.t*4)*.025:0;
   r.head.rotation.y=Math.sin(p.t*.8)*.045;r.head.rotation.x=Math.sin(p.t*1.2)*.018;
  }
+ // Show a cutaway view while residents/workers are inside: walls become translucent.
+ for(const b of builds){const wall=b.g.userData.interiorWall;if(wall){const occupied=people.some(p=>p.currentTarget===b&&(p.phase==='entering'||p.phase==='inside'||p.phase==='leaving'));wall.material.transparent=occupied;wall.material.opacity=occupied?.24:1;wall.material.depthWrite=!occupied}}
  // Door leaves ease smoothly toward open/closed angles.
  for(const b of builds){const d=b.g.userData.door;if(d){const want=d.userData.wantOpen?d.userData.open:d.userData.closed;d.rotation.y+=(want-d.rotation.y)*Math.min(1,dt*5)}}
 
