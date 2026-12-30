@@ -77,10 +77,89 @@ const TYPES={
   part(g,new THREE.SphereGeometry(.22,10,8),0x6b4525,0,4.1,2.35);
 }},
  barn:{n:'Амбар',w:28,st:12,make:g=>{
-  house(g,5.2,4.2,0xa77b4c,0x633d2c);
-  for(let i=-1;i<=1;i++)part(g,new THREE.BoxGeometry(.72,.9,.16),0x79502f,i*1.25,.55,2.18);
-  part(g,new THREE.BoxGeometry(2.8,.18,.22),0x4a3022,0,1.12,2.25);
-  for(let i=0;i<3;i++)part(g,new THREE.CylinderGeometry(.28,.3,.85,10),0xb28b52,-1.45+i*1.45,.45,-1.2);
+  // Каменный цоколь и кладка основания
+  for(const z of[-2.13,2.13])for(let x=-2.35;x<=2.36;x+=.78)
+    part(g,box(.74,.42,.18),0x77736a,x,.23,z);
+  for(const x of[-2.63,2.63])for(let z=-1.65;z<=1.66;z+=.82)
+    part(g,box(.18,.42,.78),0x77736a,x,.23,z);
+  // Основной деревянный корпус
+  house(g,5.2,4.2,0x79502f,0x49332b);
+  // Массивные несущие балки и угловые стойки
+  for(const x of[-2.48,-1.72,0,1.72,2.48]){
+    part(g,box(.19,2.55,.2),0x3f2a1e,x,1.3,2.14);
+    part(g,box(.19,2.55,.2),0x3f2a1e,x,1.3,-2.14);
+  }
+  for(const z of[-1.95,0,1.95]){
+    part(g,box(.2,2.5,.2),0x4b3020,-2.62,1.3,z);
+    part(g,box(.2,2.5,.2),0x4b3020,2.62,1.3,z);
+  }
+  part(g,box(5.35,.2,.24),0x3d291e,0,2.48,2.18);
+  part(g,box(5.35,.2,.24),0x3d291e,0,2.48,-2.18);
+  // Широкие двустворчатые ворота с досками, поперечинами и железными петлями
+  for(const x of[-.53,.53]){
+    part(g,box(1.02,1.82,.14),0x593820,x,.94,2.24);
+    for(let k=0;k<5;k++)part(g,box(.13,1.68,.035),0x8c6038,x-.4+k*.2,.94,2.33);
+    for(const y of[.35,1.05,1.72])part(g,box(1,.09,.07),0x38271d,x,y,2.39);
+    for(const side of[-1,1])part(g,box(.07,.34,.06),0x55514b,x+side*.43,.9,2.43);
+  }
+  part(g,box(2.35,.18,.2),0x39271e,0,1.94,2.27);
+  // Крыша: тёмные стропила и отдельные ряды черепицы на двух скатах
+  for(const x of[-2.55,-1.3,0,1.3,2.55]){
+    for(const side of[-1,1]){
+      const beam=part(g,box(.16,2.45,.18),0x493020,x,3.18,side*.72);
+      beam.rotation.x=side*.55;
+    }
+  }
+  for(const side of[-1,1]){
+    for(let row=0;row<5;row++){
+      const z=side*(.28+row*.43),y=3.98-row*.22;
+      for(let col=0;col<9;col++){
+        const x=-2.55+col*.64+(row%2)*.08;
+        const tile=part(g,box(.59,.12,.43),row%2?0x65443a:0x75483c,x,y,z);
+        tile.rotation.x=side*.48;
+      }
+    }
+  }
+  part(g,box(5.8,.2,.28),0x38271f,0,4.08,0);
+  // Чердачное окно, декоративная вентиляция и фронтонные балки
+  part(g,box(.72,.62,.12),0x3e2b21,0,3.05,2.12);
+  part(g,box(.52,.42,.1),0x9b7049,0,3.05,2.2);
+  part(g,box(.09,.5,.08),0x3e2b21,0,3.05,2.27);
+  part(g,box(.62,.08,.08),0x3e2b21,0,3.05,2.27);
+  for(const side of[-1,1]){
+    const brace=part(g,box(2.1,.13,.14),0x4a3020,side*1.25,2.8,2.18);
+    brace.rotation.z=side*.48;
+  }
+  // Небольшие окна по бокам
+  for(const z of[-.9,.9]){
+    part(g,box(.12,.72,.72),0x382a22,2.66,1.65,z);
+    part(g,box(.08,.5,.5),0x9b754c,2.72,1.65,z);
+    part(g,box(.1,.56,.07),0x493020,2.78,1.65,z);
+    part(g,box(.1,.07,.56),0x493020,2.78,1.65,z);
+  }
+  // Запасы у стен: мешки с зерном, бочки, ящики и тюки сена
+  for(let i=0;i<3;i++){
+    const sack=part(g,new THREE.SphereGeometry(.38,12,10),0xb99a68,-1.75+i*.52,.42,-1.35);
+    sack.scale.set(.82,1.15,.82);
+    part(g,box(.72,.1,.62),0x795333,-1.55+i*.95,.08,-1.85);
+  }
+  for(let i=0;i<2;i++){
+    const barrel=part(g,new THREE.CylinderGeometry(.31,.35,.82,12),0x805333,1.55,.48,-1.35+i*.9);
+    barrel.scale.x=.92;
+    for(const y of[.18,.48,.78])part(g,new THREE.TorusGeometry(.32,.035,6,12),0x514139,1.55,y,-1.35+i*.9);
+  }
+  for(let i=0;i<2;i++){
+    const hay=part(g,box(.78,.62,.68),0xc1a05b,-1.45+i*.95,.42,-.25);
+    hay.rotation.y=(i%2)*.18;
+    for(let k=0;k<3;k++)part(g,box(.62,.025,.025),0x927341,-1.45+i*.95,.2+k*.19,.11);
+  }
+  // Наружная телега с мешками и каменные ступени у ворот
+  for(let i=0;i<3;i++)part(g,box(.72,.13,.12),0x806044,-1.5+i*.72,.12,2.85);
+  for(const x of[-.85,.85]){
+    const wheel=part(g,new THREE.TorusGeometry(.34,.055,8,16),0x493020,x,.38,3.02);
+    wheel.rotation.y=Math.PI/2;
+  }
+  part(g,box(2.5,.18,.55),0x77736a,0,.12,2.48);
 }},
  warehouse:{n:'Склад ресурсов',w:32,st:18,make:g=>{
   house(g,5.4,4.4,0x8a7356,0x4a4b50);
