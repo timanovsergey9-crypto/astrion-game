@@ -1,5 +1,9 @@
 name: Browser test ASTRION village
 on:
+  push:
+    paths:
+      - ".github/workflows/village-browser-test.yml"
+      - "scripts/test-village-browser.mjs"
   workflow_run:
     workflows: ["Deploy ASTRION to GitHub Pages"]
     types: [completed]
