@@ -156,20 +156,23 @@ const TYPES={
     part(g,box(.66,.4,.08),0xb18a58,0,3.45,z+.11);
     part(g,box(.09,.48,.06),0x493020,0,3.45,z+.16);
   }
-  // Большие двустворчатые ворота: доски, диагональные раскосы, железные петли
-  part(g,box(2.55,2.12,.2),0x38271e,0,1.2,2.2);
-  for(const x of[-.57,.57]){
-    part(g,box(1.08,1.94,.13),0x694329,x,1.12,2.31);
-    for(let k=0;k<6;k++)part(g,box(.13,1.82,.045),k%2?0x9b6b40:0x80502e,x-.45+k*.18,1.12,2.4);
-    for(const y of[.32,1.1,1.9])part(g,box(1.08,.12,.1),0x3e291e,x,y,2.45);
-    const brace=part(g,box(1.35,.1,.08),0x4a3020,x,1.12,2.47);brace.rotation.z=x<0?-.58:.58;
+  // Двустворчатые ворота: каждая створка закреплена на собственной петле.
+  part(g,box(2.72,.16,.22),0x38271e,0,2.25,2.2);
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(0,.08,2.22);g.add(door);
+  const left=new THREE.Group();left.name='astrion_door_leaf_left';left.position.x=-1.14;door.add(left);
+  const right=new THREE.Group();right.name='astrion_door_leaf_right';right.position.x=1.14;door.add(right);
+  for(const [leaf,dir] of [[left,1],[right,-1]]){
+    const cx=dir*.57;
+    part(leaf,box(1.08,1.94,.13),0x694329,cx,1.12,0);
+    for(let k=0;k<6;k++)part(leaf,box(.13,1.82,.045),k%2?0x9b6b40:0x80502e,cx-dir*.45+k*.18,1.12,.09);
+    for(const y of[.32,1.1,1.9])part(leaf,box(1.08,.12,.1),0x3e291e,cx,y,.14);
+    const brace=part(leaf,box(1.35,.1,.08),0x4a3020,cx,1.12,.16);brace.rotation.z=dir<0?.58:-.58;
     for(const side of[-1,1]){
-      part(g,box(.07,.46,.08),0x55504a,x+side*.46,1.12,2.51);
-      part(g,new THREE.SphereGeometry(.065,10,8),0xc0a36f,x+side*.46,1.12,2.56);
+      part(leaf,box(.07,.46,.08),0x55504a,cx+side*.46,1.12,.2);
+      part(leaf,new THREE.SphereGeometry(.065,10,8),0xc0a36f,cx+side*.46,1.12,.25);
     }
   }
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.18,.08,2.22);g.add(door);
-  part(door,box(.12,1.78,.1),0x5c3a25,0,.89,0);
+  door.userData.doubleLeaf=true;door.userData.closed=0;door.userData.open=-1.12;
   // Каменные угловые блоки и ступени
   for(const x of[-2.58,2.58])for(let y=.62;y<=2.45;y+=.62)
     part(g,box(.24,.18,.14),0x969187,x,y,2.29);
@@ -256,9 +259,19 @@ const TYPES={
   }
   part(g,box(6.2,.22,.28),wood,0,4.38,0);
   for(const z of[-2.25,2.25]){part(g,box(5.15,.14,.15),wood,0,2.9,z);for(const side of[-1,1]){const beam=part(g,box(2.45,.14,.15),wood,side*1.12,3.55,z);beam.rotation.z=side*.55;}part(g,box(.15,1.15,.15),wood,0,3.42,z);}
-  part(g,box(2.65,2.18,.16),0x38271e,0,1.27,2.27);
-  for(const x of[-.62,.62]){part(g,box(1.22,2.02,.12),plank,x,1.25,2.38);for(let k=0;k<6;k++)part(g,box(.13,1.88,.045),k%2?plankLight:0x70472d,x-.48+k*.19,1.25,2.45);for(const y of[.42,1.25,2.08])part(g,box(1.18,.12,.08),wood,x,y,2.49);const brace=part(g,box(1.38,.1,.08),wood,x,1.25,2.5);brace.rotation.z=x<0?-.55:.55;for(const side of[-1,1])part(g,box(.07,.42,.07),0x5c5144,x+side*.48,1.25,2.54);}
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.22,.08,2.28);g.add(door);part(door,box(.12,1.82,.12),wood,0,.91,0);door.userData.closed=0;door.userData.open=-1.12;
+  part(g,box(2.72,.16,.22),wood,0,2.35,2.27);
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(0,.08,2.28);g.add(door);
+  const left=new THREE.Group();left.name='astrion_door_leaf_left';left.position.x=-1.22;door.add(left);
+  const right=new THREE.Group();right.name='astrion_door_leaf_right';right.position.x=1.22;door.add(right);
+  for(const [leaf,dir] of [[left,1],[right,-1]]){
+    const x=dir*.61;
+    part(leaf,box(1.22,2.02,.12),plank,x,1.25,0);
+    for(let k=0;k<6;k++)part(leaf,box(.13,1.88,.045),k%2?plankLight:0x70472d,x-dir*.48+k*.19,1.25,.07);
+    for(const y of[.42,1.25,2.08])part(leaf,box(1.18,.12,.08),wood,x,y,.11);
+    const brace=part(leaf,box(1.38,.1,.08),wood,x,1.25,.13);brace.rotation.z=dir<0?.55:-.55;
+    for(const side of[-1,1])part(leaf,box(.07,.42,.07),0x5c5144,x+side*.48,1.25,.17);
+  }
+  door.userData.doubleLeaf=true;door.userData.closed=0;door.userData.open=-1.12;
   for(let row=0;row<2;row++)for(let i=0;i<3;i++){const x=-1.65+i*1.65,z=-1.35;part(g,box(1.12,.78,.82),row?0x765034:0x9a754c,x,.48+row*.82,z);for(const dx of[-.38,.38])part(g,box(.055,.72,.86),plankLight,x+dx,.48+row*.82,z);part(g,box(1.12,.08,.9),wood,x,.87+row*.82,z);part(g,box(1,.07,.07),plankLight,x,.58+row*.82,z+.44);}
   for(const x of[-2.05,2.05]){part(g,new THREE.CylinderGeometry(.34,.3,.85,12),0x805536,x,.58,-1.35);for(const y of[.28,.58,.88])part(g,new THREE.CylinderGeometry(.355,.315,.045,12),0x493020,x,y,-1.35);part(g,new THREE.CylinderGeometry(.27,.27,.045,12),0x9b754c,x,1.03,-1.35);}
   part(g,box(2.95,.18,.62),stone,0,.12,2.62);
@@ -610,7 +623,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  // Show a cutaway view while residents/workers are inside: walls become translucent.
  for(const b of builds){const wall=b.g.userData.interiorWall;if(wall){const occupied=people.some(p=>p.currentTarget===b&&(p.phase==='entering'||p.phase==='inside'||p.phase==='leaving'));wall.material.transparent=occupied;wall.material.opacity=occupied?.24:1;wall.material.depthWrite=!occupied}}
  // Windmill sails rotate together around their shared axle.\n for(const b of builds){const rotor=b.g.userData.millRotor;if(rotor)rotor.rotation.z=(rotor.rotation.z+dt*.48)%(Math.PI*2)}\n // Door leaves ease smoothly toward open/closed angles.
- for(const b of builds){const d=b.g.userData.door;if(d){const want=d.userData.wantOpen?d.userData.open:d.userData.closed;d.rotation.y+=(want-d.rotation.y)*Math.min(1,dt*5)}}
+ for(const b of builds){const d=b.g.userData.door;if(d){const k=Math.min(1,dt*5),want=d.userData.wantOpen?d.userData.open:d.userData.closed;if(d.userData.doubleLeaf){const l=d.getObjectByName('astrion_door_leaf_left'),r=d.getObjectByName('astrion_door_leaf_right');if(l)l.rotation.y+=((d.userData.wantOpen?want:0)-l.rotation.y)*k;if(r)r.rotation.y+=((d.userData.wantOpen?-want:0)-r.rotation.y)*k;}else d.rotation.y+=(want-d.rotation.y)*k;}}
 
  camUpdate();R.render(scene,cam)}
 addEventListener('pagehide',save);
