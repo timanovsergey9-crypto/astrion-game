@@ -68,9 +68,13 @@ if(!n.job.millWorker){
  if(n._millDetour){if(Math.hypot(n.npc.position.x-n._millDetour[0],n.npc.position.z-n._millDetour[1])<.55){n._millDetour=null;n._millDetourPassed=true;}else movementTarget=n._millDetour;}
  if(!n._millDetour&&!n._millDetourPassed){let blocked=false;for(let s=1;s<=18;s++){const t=s/18,x=n.npc.position.x+(movementTarget[0]-n.npc.position.x)*t,z=n.npc.position.z+(movementTarget[1]-n.npc.position.z)*t;if(x>10.75&&x<17.3&&z>-16.05&&z<-7.9){blocked=true;break;}}if(blocked){n._millDetour=n.npc.position.x<14?[9.8,-6.9]:[18.2,-6.9];movementTarget=n._millDetour;}}
 }
-if(n.job.millWorker){const route=millRoute(n,target,hour);let waypoint=route[Math.min(n.routeIndex,route.length-1)];const dx=waypoint[0]-n.npc.position.x,dz=waypoint[1]-n.npc.position.z;if(Math.hypot(dx,dz)<.38){if(n.routeIndex<route.length-1)n.routeIndex++;waypoint=route[Math.min(n.routeIndex,route.length-1)];}else{movementTarget=[waypoint[0],waypoint[1]];npcAction='walk';}
-if(n.routeIndex>=route.length-1&&Math.hypot(n.npc.position.x-waypoint[0],n.npc.position.z-waypoint[1])<.45&&Math.abs(target[0]-14)<.2)npcAction='work';
-if(!n._lastWorkTarget||Math.hypot(n._lastWorkTarget[0]-target[0],n._lastWorkTarget[1]-target[1])>1){n.routeIndex=0;n._lastWorkTarget=[...target];}
+if(n.job.millWorker){
+ if(!n._lastWorkTarget||Math.hypot(n._lastWorkTarget[0]-target[0],n._lastWorkTarget[1]-target[1])>1){n.routeIndex=0;n._lastWorkTarget=[target[0],target[1]];}
+ const route=millRoute(n,target,hour);let waypoint=route[Math.min(n.routeIndex,route.length-1)];
+ if(Math.hypot(waypoint[0]-n.npc.position.x,waypoint[1]-n.npc.position.z)<.38&&n.routeIndex<route.length-1){n.routeIndex++;waypoint=route[n.routeIndex];}
+ const distanceToWaypoint=Math.hypot(waypoint[0]-n.npc.position.x,waypoint[1]-n.npc.position.z);
+ if(distanceToWaypoint>.38){movementTarget=[waypoint[0],waypoint[1]];npcAction='walk';}
+ else if(Math.abs(target[0]-14)<.2){movementTarget=[14,-10.2];npcAction='work';}
 }
 updateVillager(n.npc,dt,elapsed,{action:npcAction,target:[movementTarget[0],0,movementTarget[1]],moveSpeed:npcAction==='work'?.35:1.05});markers[i].position.x=n.npc.position.x;markers[i].position.z=n.npc.position.z;});if(Math.floor(gameMinutes/1440)>Math.floor((gameMinutes-dt*speed*5)/1440)){food=Math.max(0,food-3);npcs.forEach(n=>{n.mood=food>0?Math.min(100,n.mood+1):Math.max(5,n.mood-8);});}updateHUD();}updateWatermill(watermill,dt,elapsed);controls.update();renderer.render(scene,camera);}frame();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
