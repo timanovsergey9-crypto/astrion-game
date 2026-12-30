@@ -413,17 +413,18 @@ function assign(){
     for(let k=0;k<4&&i<people.length;k++)people[i++].home=b;
   const jobBuildings=builds.filter(b=>TYPES[b.type].job);
   let j=0;
+  const crew=people.filter(p=>!p.off);
   // Сначала каждому зданию с работой — по 1 работнику
   for(const b of jobBuildings){
-    if(j>=people.length)break;
-    const p=people[j++];
+    if(j>=crew.length)break;
+    const p=crew[j++];
     p.work=b;p.job=TYPES[b.type].job;
   }
   // Потом добираем до 2 работников
   for(const b of jobBuildings){
-    if(j>=people.length)break;
+    if(j>=crew.length)break;
     const cnt=people.filter(p=>p.work===b).length;
-    if(cnt<2){const p=people[j++];p.work=b;p.job=TYPES[b.type].job;}
+    if(cnt<2){const p=crew[j++];p.work=b;p.job=TYPES[b.type].job;}
   }
 }
 const say=t=>{$('info').textContent=t};
@@ -431,9 +432,9 @@ function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  �
 for(const k in TYPES){const b=document.createElement('button');b.textContent=TYPES[k].n+' 🪵'+TYPES[k].w+(TYPES[k].st?' 🪨'+TYPES[k].st:'');b.onclick=()=>{sel=sel===k?null:k;[...$('bar').children].forEach(c=>c.classList.remove('on'));if(sel)b.classList.add('on');if(k==='plot')say('Выберите участок для постройки. Текущая культура: '+cropSel)};$('bar').appendChild(b)}
 for(const [key,label] of [['wheat','Пшеница'],['potato','Картофель'],['carrot','Морковь']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{cropSel=key;say('Выбрана культура: '+label)};$('bar').appendChild(b)}
 const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
-function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,b:builds.map(b=>[b.type,b.x,b.z,b.crop])}))}catch(e){}}
+function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,off:people.flatMap((p,i)=>p.off?[i]:[]),b:builds.map(b=>[b.type,b.x,b.z,b.crop])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson()}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();for(const i of data.off||[])if(people[i])people[i].off=true}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
 assign();ui();
 // камера
 const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
@@ -453,7 +454,7 @@ el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10||ptr.size||e.button===2)r
  if(sel){const h=ray.intersectObject(ground)[0];if(h)place(sel,h.point.x,h.point.z);return}
  const h=ray.intersectObjects([...builds.map(b=>b.g),...people.map(p=>p.g)],true)[0];if(!h)return;
  let o=h.object;while(o.parent!==scene)o=o.parent;
- const p=people.find(p=>p.g===o);if(p)say(`${p.name}, ${p.age} лет · ${p.job} · ${p.home?'есть жильё':'без жилья'}`);else if(o.userData.b){
+ const p=people.find(p=>p.g===o);if(p)say(`${p.name}, ${p.age} лет · ${p.job} · ${p.home?'есть жильё':'без жилья'}`);if(p.off){const back=document.createElement('button');back.textContent='Вернуть на работу';back.onclick=()=>{p.off=false;assign();save();say(p.name+' · '+p.job)};$('info').appendChild(back)}else if(o.userData.b){
   const b=o.userData.b,infoEl=$('info');
   if(b.type==='plot'){
    infoEl.innerHTML='Участок · культура: '+({wheat:'пшеница',potato:'картофель',carrot:'морковь'}[b.crop]||'пшеница')+' — выбрать: '+[['wheat','Пшеница'],['potato','Картофель'],['carrot','Морковь']].map(([k,n])=>'<button class="crop" data-crop="'+k+'">'+n+'</button>').join('');
@@ -468,7 +469,7 @@ el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10||ptr.size||e.button===2)r
     infoEl.querySelectorAll('.rel').forEach(btn=>{
      btn.onclick=()=>{
       const w=people[+btn.dataset.i];
-      if(w){w.work=null;w.job='Без работы';w.phase='outside';w.currentTarget=null;w.g.visible=true;w.inside=false;say(w.name+' отпущен(а) с работы');renderWorkers()}
+      if(w){w.off=true;w.work=null;w.job='Без работы';w.phase='outside';w.currentTarget=null;w.g.visible=true;w.inside=false;say(w.name+' отпущен(а) с работы');save();renderWorkers()}
      };
     });
    };
@@ -483,7 +484,7 @@ el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
 const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
 // симуляция: фиксированный шаг 1 с
 let acc=0,ticks=0,last=performance.now();
-function sim(){ticks++;for(const p of people)if(p.work){if(p.work.type==='plot'){const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(p.inside&&p.phase==='inside'&&p.work.type==='mill'&&res.wheat>=1){res.wheat-=.25;res.flour+=.4;res.food+=.12}else if(p.inside&&p.phase==='inside'&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
+function sim(){ticks++;for(const p of people)if(p.work){if(p.work.type==='plot'){const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(p.work.type==='mill'){if(p.inside&&p.currentTarget===p.work&&res.wheat>=.25){res.wheat-=.25;res.flour+=.4;res.food+=.12}}else if(p.inside&&p.currentTarget===p.work&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food-people.length*.08);
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
