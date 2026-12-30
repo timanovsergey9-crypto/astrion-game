@@ -50,9 +50,45 @@ const TYPES={
  quarry:{n:'Каменоломня',w:30,st:0,job:'Каменотёс',res:'stone',rate:.35,make:g=>{for(let i=0;i<7;i++)part(g,new THREE.DodecahedronGeometry(.8+(i%3)*.4),0x8d9096,Math.cos(i*2)*2.4,.5,Math.sin(i*2)*2.4);house(g,2.4,2,0x777777,0x444b55)}}};
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
 let res={wood:120,stone:40,food:60},builds=[],people=[],sel=null,clock=.35;
-function addPerson(){const g=new THREE.Group(),c=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580][people.length%4];
- part(g,new THREE.CapsuleGeometry(.32,.7,3,8),c,0,1,0);part(g,new THREE.SphereGeometry(.27,10,8),0xd9a97f,0,1.85,0);
- g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);people.push({g,name:names[people.length%10]+(people.length>9?' '+people.length:''),age:18+people.length*7%40,job:'Без работы',work:null,home:null,t:rnd()*9})}
+function addPerson(){
+ const g=new THREE.Group(),i=people.length;
+ const clothes=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580,0x476b52,0x9a6337][i%6];
+ const trim=[0xd0b078,0xb8c6ce,0xd5c18e,0xc3b5d7][i%4];
+ const skin=[0xd9a97f,0xb97854,0xe2bd98,0x986346,0xc98d69][i%5];
+ const hair=[0x392b24,0x765034,0x17191d,0xb18a54,0x51433b][i%5];
+ const matc=c=>mat({color:c,roughness:.88});
+ const sphere=new THREE.SphereGeometry(1,14,12), limbGeo=new THREE.CapsuleGeometry(.105,.38,4,8);
+ const torso=part(g,new THREE.CapsuleGeometry(.24,.48,5,10),clothes,0,1.13,0);torso.scale.set(1,1,0.72);
+ part(g,new THREE.BoxGeometry(.48,.12,.3),trim,0,.91,0);
+ part(g,new THREE.CylinderGeometry(.245,.19,.12,10),0x55402b,0,.82,0);
+ const neck=part(g,new THREE.CylinderGeometry(.075,.09,.13,8),skin,0,1.48,0);
+ const head=part(g,new THREE.SphereGeometry(.205,16,14),skin,0,1.69,0);head.scale.set(.88,1.08,.88);
+ const face=part(g,new THREE.SphereGeometry(.17,14,12),skin,0,1.68,.105);face.scale.set(.86,1,.72);
+ part(g,new THREE.SphereGeometry(.21,14,10,0,Math.PI*2,0,Math.PI*.48),hair,0,1.78,-.012);
+ part(g,new THREE.SphereGeometry(.105,12,8),hair,0,1.83,-.13).scale.set(1,.7,1);
+ for(const x of[-.075,.075]){
+  part(g,new THREE.SphereGeometry(.022,8,8),0xf3e7d4,x,1.71,.245);
+  part(g,new THREE.SphereGeometry(.011,8,8),0x28231e,x,1.71,.264);
+ }
+ part(g,new THREE.SphereGeometry(.026,8,8),skin,0,1.65,.255);
+ const armL=new THREE.Group(),armR=new THREE.Group();
+ for(const [arm,x] of [[armL,-.29],[armR,.29]]){
+  arm.position.set(x,1.34,0);g.add(arm);
+  const sleeve=part(arm,limbGeo,clothes,0,-.17,0);sleeve.rotation.z=x<0?-.12:.12;
+  part(arm,new THREE.SphereGeometry(.085,10,8),skin,0,-.4,.015);
+  part(arm,new THREE.CapsuleGeometry(.07,.17,3,7),skin,0,-.39,.015);
+ }
+ const legL=new THREE.Group(),legR=new THREE.Group();
+ for(const [leg,x] of [[legL,-.12],[legR,.12]]){
+  leg.position.set(x,.79,0);g.add(leg);
+  part(leg,new THREE.CapsuleGeometry(.105,.35,4,8),0x51483e,0,-.2,0);
+  part(leg,new THREE.BoxGeometry(.17,.11,.29),0x49382d,0,-.43,.055);
+ }
+ const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
+ pack.rotation.x=-.08;
+ g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
+ people.push({g,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,rig:{armL,armR,legL,legR,head,torso}});
+}
 function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);
   if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return say('Здесь нельзя: вода или крутой склон');
@@ -106,8 +142,15 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
  const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
  for(const p of people){p.t+=dt;const at=p.t%24<12&&p.work?p.work:p.home||{x:0,z:0};
-  const tx=at.x+Math.sin(p.age)*3.5,tz=at.z+3+Math.cos(p.age),g=p.g.position,dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
-  if(l>.3){const step=Math.min(l,3*dt);g.x+=dx/l*step;g.z+=dz/l*step}g.y=H(g.x,g.z)+(l>.3?Math.abs(Math.sin(p.t*9))*.15:0)}
+  const tx=at.x+Math.sin(p.age)*3.5,tz=at.z+3+Math.cos(p.age),g=p.g.position,dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz),walking=l>.3;
+  if(walking){const step=Math.min(l,3*dt);g.x+=dx/l*step;g.z+=dz/l*step;p.g.rotation.y=Math.atan2(dx,dz)}
+  g.y=H(g.x,g.z)+(walking?Math.abs(Math.sin(p.t*9))*.06:0);
+  const r=p.rig,sw=walking?Math.sin(p.t*8):Math.sin(p.t*1.5)*.035;
+  r.legL.rotation.x=sw*.72;r.legR.rotation.x=-sw*.72;
+  r.armL.rotation.x=-sw*.48-.06;r.armR.rotation.x=sw*.48-.06;
+  r.torso.rotation.z=walking?Math.sin(p.t*4)*.025:0;
+  r.head.rotation.y=Math.sin(p.t*.8)*.045;r.head.rotation.x=Math.sin(p.t*1.2)*.018
+ }
  camUpdate();R.render(scene,cam)}
 addEventListener('pagehide',save);
 onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
