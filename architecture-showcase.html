@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASTRION — Архитектура поселения</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10171a;color:#eee7d7;font:14px system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;top:12px;left:14px;padding:12px 15px;background:#111b20dd;border:1px solid #b69a614a;backdrop-filter:blur(8px)}b{display:block;color:#d9bd80;letter-spacing:.18em;font:600 19px Georgia}small{color:#aab1ad;letter-spacing:.12em;font-size:10px}
+.panel{position:absolute;right:14px;top:14px;width:min(290px,calc(100vw - 28px));padding:13px;background:#111b20e8;border:1px solid #b69a6155;backdrop-filter:blur(8px)}.panel h2{margin:0 0 6px;color:#e4c98c;font:normal 18px Georgia}.panel p{font-size:12px;color:#c5c8c0;line-height:1.5;margin:0 0 10px}
+select,button{width:100%;margin-top:7px;padding:9px;background:#263437;color:#f2ead8;border:1px solid #88784f;border-radius:3px}label{display:block;font-size:11px;color:#b8b8ac;margin-top:8px}.hint{position:absolute;left:14px;bottom:12px;padding:8px 11px;background:#111b20cc;color:#bfc3bb;font-size:11px}
+@media(max-width:600px){.panel{top:auto;bottom:10px;right:10px;width:185px;padding:9px}.panel p{display:none}.panel h2{font-size:15px}header{top:10px;left:10px}.hint{left:10px;bottom:10px;max-width:calc(100vw - 210px);font-size:9px}}
+</style></head><body>
+<canvas id="view"></canvas><header><b>ASTRION</b><small>ЖИВАЯ АРХИТЕКТУРА ЭЛЬДАРИИ</small></header>
+<aside class="panel"><h2>Архитектурная мастерская</h2><p>Шесть типов домов, детализированные фасады, кровля, окна, дворы и стадии строительства. Перетаскивайте сцену для осмотра.</p>
+<label>Тип здания</label><select id="style"><option value="timber-cottage">Деревянная изба</option><option value="stone-cottage">Каменный дом</option><option value="half-timbered">Фахверковый дом</option><option value="merchant-house">Купеческий дом</option><option value="brick-townhouse">Городской каменный дом</option><option value="industrial-row">Индустриальный корпус</option></select>
+<label>Стадия строительства</label><select id="stage"><option value="1">Фундамент</option><option value="2">Каркас</option><option value="3">Стены и крыша</option><option value="4" selected>Готовое здание</option><option value="5">Улучшенное здание</option></select>
+<label><input id="glow" type="checkbox" checked> Тёплый свет в окнах</label><button id="village">Показать всё поселение</button><button id="reset">Вернуть камеру</button></aside>
+<div class="hint">Мышь / палец — вращение · колесо / жест — приближение</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {createHouse,createSettlement} from './src/buildings/house-generator.js';
+const canvas=document.querySelector('#view');const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ba9a5);scene.fog=new THREE.Fog(0x9ba9a5,45,115);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,250);camera.position.set(13,11,18);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=5;controls.maxDistance=65;
+scene.add(new THREE.HemisphereLight(0xdce9f2,0x554633,2.0));const sun=new THREE.DirectionalLight(0xffe2b4,3.2);sun.position.set(-14,24,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x59664b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(80,80,0x65745b,0x65745b);grid.position.y=-.06;grid.material.opacity=.13;grid.material.transparent=true;scene.add(grid);
+let current=null;function clear(){if(current){scene.remove(current);current.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});current=null;}}
+function showHouse(){clear();current=createHouse(THREE,{style:document.querySelector('#style').value,seed:731,stage:Number(document.querySelector('#stage').value),glow:document.querySelector('#glow').checked,yard:true});scene.add(current);controls.target.set(0,2,0);camera.position.set(11,9,14);controls.update();}
+function showVillage(){clear();current=createSettlement(THREE,{seed:731,glow:true});scene.add(current);controls.target.set(0,1.8,0);camera.position.set(25,22,32);controls.update();}
+document.querySelector('#style').addEventListener('change',showHouse);document.querySelector('#stage').addEventListener('change',showHouse);document.querySelector('#glow').addEventListener('change',showHouse);document.querySelector('#village').addEventListener('click',showVillage);document.querySelector('#reset').addEventListener('click',showHouse);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);
+showVillage();function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+</script></body></html>
