@@ -77,158 +77,143 @@ const TYPES={
   part(g,new THREE.SphereGeometry(.22,10,8),0x6b4525,0,4.1,2.35);
 }},
  barn:{n:'Амбар',w:28,st:12,make:g=>{
-  // Каменный цоколь
-  for(const z of[-2.16,2.16])for(let x=-2.45;x<=2.46;x+=.82){
-    part(g,box(.78,.38,.22),0x77766f,x,.2,z);
-    part(g,box(.78,.07,.25),0x99958a,x,.42,z);
+  // Новый силуэт: высокий амбар с каменным основанием и выразительным фронтоном
+  for(const z of[-2.18,2.18])for(let x=-2.45;x<=2.46;x+=.82){
+    part(g,box(.8,.42,.24),0x77766f,x,.22,z);
+    part(g,box(.8,.09,.27),0xaaa397,x,.47,z);
   }
-  for(const x of[-2.62,2.62])for(let z=-1.65;z<=1.66;z+=.82)part(g,box(.22,.38,.78),0x77766f,x,.2,z);
-  // Корпус с деревянной обшивкой
-  const shell=part(g,box(5.15,2.55,4.12),0x79502f,0,1.68,0);
+  for(const x of[-2.62,2.62])for(let z=-1.65;z<=1.66;z+=.82)
+    part(g,box(.24,.42,.8),0x77766f,x,.22,z);
+  // Тёплая деревянная обшивка и массивные несущие стойки
+  const shell=part(g,box(5.12,2.55,4.12),0x79502f,0,1.72,0);
   shell.material=shell.material.clone();g.userData.interiorWall=shell;
-  for(let y=.68;y<2.55;y+=.31){
-    for(let x=-2.43;x<=2.44;x+=.82){
-      part(g,box(.79,.025,.035),(Math.round(y*10)+Math.round(x*10))%2?0x9a6b40:0x855832,x,y,2.075);
-      part(g,box(.035,.29,.045),0x4a3020,x-.39,y,2.09);
+  for(let y=.62;y<2.8;y+=.34){
+    for(let x=-2.42;x<=2.43;x+=.68){
+      part(g,box(.65,.045,.045),(Math.round(y*10)+Math.round(x*10))%2?0xa57443:0x895a34,x,y,2.09);
     }
-    for(const side of[-1,1])for(let z=-1.65;z<=1.66;z+=.82)part(g,box(.035,.29,.035),0x4a3020,side*2.59,y,z);
+    for(const side of[-1,1])for(let z=-1.68;z<=1.69;z+=.68)
+      part(g,box(.045,.31,.045),0x4b3020,side*2.59,y,z);
   }
-  for(const x of[-2.52,-1.7,0,1.7,2.52]){
-    part(g,box(.2,2.65,.22),0x493020,x,1.55,2.13);
-    part(g,box(.2,2.65,.22),0x493020,x,1.55,-2.13);
+  for(const x of[-2.55,-1.72,0,1.72,2.55]){
+    for(const z of[-2.16,2.16])part(g,box(.22,2.82,.24),0x493020,x,1.62,z);
   }
-  for(const z of[-1.95,0,1.95]){
-    part(g,box(.22,2.55,.22),0x523522,-2.62,1.55,z);
-    part(g,box(.22,2.55,.22),0x523522,2.62,1.55,z);
-  }
-  part(g,box(5.45,.2,.24),0x39271d,0,2.82,2.15);
-  part(g,box(5.45,.2,.24),0x39271d,0,2.82,-2.15);
-  // Ворота с досками, раскосами и коваными петлями
-  part(g,box(2.35,2.05,.2),0x39271d,0,1.13,2.18);
-  for(const x of[-.53,.53]){
-    part(g,box(1.02,1.88,.13),0x694329,x,.99,2.3);
-    for(let k=0;k<5;k++)part(g,box(.145,1.76,.045),k%2?0x9a6a3e:0x85552f,x-.39+k*.195,.99,2.39);
-    for(const y of[.25,.98,1.73])part(g,box(1.02,.105,.09),0x3e291e,x,y,2.43);
-    const brace=part(g,box(1.28,.09,.08),0x4a3020,x,.98,2.45);brace.rotation.z=x<0?-.58:.58;
-    for(const side of[-1,1]){
-      part(g,box(.07,.38,.07),0x4e5050,x+side*.43,.98,2.49);
-      part(g,new THREE.SphereGeometry(.055,8,6),0xc0a36f,x+side*.43,.98,2.54);
-    }
-  }
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.12,.08,2.2);g.add(door);
-  part(door,box(.12,1.72,.1),0x5c3a25,0,.86,0);
-  // Крутая двускатная крыша со стропилами, настилом, черепицей и коньком
-  // Аккуратная крыша без выступающих наружу брёвен: стропила скрыты под настилом
-  for(const x of[-2.45,-1.22,0,1.22,2.45])for(const side of[-1,1]){
-    const rafter=part(g,box(.12,2.25,.12),0x493020,x,3.55,side*.62);rafter.rotation.x=side*.53;
-  }
+  for(const z of[-1.85,0,1.85])for(const x of[-2.61,2.61])
+    part(g,box(.22,2.7,.22),0x523522,x,1.58,z);
+  // Двускатная крыша с широкими свесами и ритмом черепицы
   for(const side of[-1,1]){
-    part(g,box(5.98,.24,.18),0x493020,0,2.98,side*1.98);
-    part(g,box(.16,.18,.18),0x38271e,0,4.12,side*.08);
-  }
-  for(const side of[-1,1]){
-    const roof=part(g,box(5.9,.2,2.75),0x493020,0,3.48,side*.68);roof.rotation.x=side*.53;
-    for(let row=0;row<5;row++){
-      const z=side*(.35+row*.43),y=4.05-row*.22;
-      for(let col=0;col<11;col++){
-        const x=-2.85+col*.57+(row%2)*.07;
-        const tile=part(g,box(.54,.12,.43),row%2?0x65443a:0x78483b,x,y,z);tile.rotation.x=side*.53;
+    const roof=part(g,box(6.05,.22,2.92),0x493020,0,3.55,side*.73);
+    roof.rotation.x=side*.53;
+    for(let row=0;row<6;row++){
+      const z=side*(.18+row*.43),y=4.23-row*.22;
+      for(let col=0;col<13;col++){
+        const x=-3.0+col*.5+(row%2)*.08;
+        const tile=part(g,box(.48,.13,.42),row%3===0?0x805047:row%3===1?0x684039:0x92594a,x,y,z);
+        tile.rotation.x=side*.53;
       }
     }
+    // Крупные стропила по краям ската
+    for(const x of[-2.82,2.82]){
+      const rafter=part(g,box(.18,2.5,.2),0x493020,x,3.55,side*.68);
+      rafter.rotation.x=side*.53;
+    }
   }
-  part(g,box(6.05,.22,.3),0x38271e,0,4.18,0);
-  // Фронтон, декоративные фермы и чердачное окно
-  for(const side of[-1,1]){
-    const brace=part(g,box(2.25,.14,.16),0x4b3020,side*1.22,3.08,2.17);brace.rotation.z=side*.48;
-    const gable=part(g,box(.13,1.45,.14),0x593a25,side*1.05,3.35,2.16);gable.rotation.z=side*.62;
+  part(g,box(6.2,.25,.32),0x38271e,0,4.28,0);
+  for(const z of[-2.12,2.12])part(g,box(6.18,.2,.24),0x38271e,0,3.02,z);
+  // Фронтон с декоративной фахверковой раскладкой
+  for(const z of[-2.22,2.22]){
+    part(g,box(5.12,.16,.16),0x493020,0,2.9,z);
+    part(g,box(.16,1.45,.16),0x493020,0,3.48,z);
+    for(const side of[-1,1]){
+      const beam=part(g,box(2.35,.15,.16),0x493020,side*1.12,3.55,z);
+      beam.rotation.z=side*.58;
+      const brace=part(g,box(1.65,.12,.15),0x5b3924,side*.78,3.18,z);
+      brace.rotation.z=-side*.58;
+    }
+    part(g,box(.9,.62,.12),0x38271e,0,3.45,z+.04);
+    part(g,box(.66,.4,.08),0xb18a58,0,3.45,z+.11);
+    part(g,box(.09,.48,.06),0x493020,0,3.45,z+.16);
   }
-  part(g,box(.72,.58,.13),0x3d2a20,0,3.28,2.15);
-  part(g,box(.5,.38,.08),0xb18a58,0,3.28,2.23);
-  part(g,box(.08,.48,.06),0x493020,0,3.28,2.28);
-  // Боковые окна с рамами и ставнями
-  for(const z of[-.95,.95]){
-    part(g,box(.13,.78,.82),0x382a22,2.64,1.72,z);
-    part(g,box(.08,.56,.58),0x9b754c,2.72,1.72,z);
-    part(g,box(.06,.6,.07),0x493020,2.77,1.72,z);
-    part(g,box(.06,.07,.6),0x493020,2.77,1.72,z);
-    for(const side of[-1,1])part(g,box(.12,.7,.25),0x765034,2.79,1.72,z+side*.48);
+  // Большие двустворчатые ворота: доски, диагональные раскосы, железные петли
+  part(g,box(2.55,2.12,.2),0x38271e,0,1.2,2.2);
+  for(const x of[-.57,.57]){
+    part(g,box(1.08,1.94,.13),0x694329,x,1.12,2.31);
+    for(let k=0;k<6;k++)part(g,box(.13,1.82,.045),k%2?0x9b6b40:0x80502e,x-.45+k*.18,1.12,2.4);
+    for(const y of[.32,1.1,1.9])part(g,box(1.08,.12,.1),0x3e291e,x,y,2.45);
+    const brace=part(g,box(1.35,.1,.08),0x4a3020,x,1.12,2.47);brace.rotation.z=x<0?-.58:.58;
+    for(const side of[-1,1]){
+      part(g,box(.07,.46,.08),0x55504a,x+side*.46,1.12,2.51);
+      part(g,new THREE.SphereGeometry(.065,10,8),0xc0a36f,x+side*.46,1.12,2.56);
+    }
   }
-  // Запасы: мешки, бочки, сено и деревянные ящики
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.18,.08,2.22);g.add(door);
+  part(door,box(.12,1.78,.1),0x5c3a25,0,.89,0);
+  // Каменные угловые блоки и ступени
+  for(const x of[-2.58,2.58])for(let y=.62;y<=2.45;y+=.62)
+    part(g,box(.24,.18,.14),0x969187,x,y,2.29);
+  part(g,box(2.85,.2,.62),0x77736a,0,.12,2.58);
+  part(g,box(2.35,.12,.35),0x99948a,0,.28,2.68);
+  // Боковые окна с глубокими рамами, ставнями и тёплым свечением
+  for(const z of[-1.12,1.12]){
+    part(g,box(.14,.92,.9),0x382a22,2.65,1.82,z);
+    part(g,box(.08,.68,.66),0xd6a85e,2.72,1.82,z);
+    part(g,box(.07,.76,.08),0x493020,2.78,1.82,z);
+    part(g,box(.07,.08,.72),0x493020,2.78,1.82,z);
+    for(const side of[-1,1])part(g,box(.13,.82,.28),0x765034,2.81,1.82,z+side*.52);
+  }
+  // Подвесные фонари у ворот
+  for(const x of[-1.72,1.72]){
+    part(g,box(.09,.48,.09),0x493020,x,2.05,2.38);
+    part(g,box(.28,.32,.22),0x4c4030,x,1.78,2.42);
+    part(g,box(.16,.2,.12),0xe0b76a,x,1.78,2.55);
+    part(g,box(.32,.07,.26),0x30251e,x,1.58,2.42);
+  }
+  // Запасы снаружи: аккуратная поленница, мешки, бочки и тюки сена
+  for(let i=0;i<4;i++){
+    const sack=part(g,new THREE.SphereGeometry(.3,14,12),0xb99a68,-2.05+i*.34,.38,-2.62);
+    sack.scale.set(.85,1.1,.85);
+    part(g,box(.48,.08,.48),0x795333,-1.55+i*.72,.08,-2.62);
+  }
   for(let i=0;i<3;i++){
-    const sack=part(g,new THREE.SphereGeometry(.36,14,12),0xb99a68,-1.8+i*.48,.48,-1.45);sack.scale.set(.85,1.15,.85);
-    part(g,box(.72,.1,.62),0x795333,-1.55+i*.95,.08,-1.9);
-  }
-  for(let i=0;i<2;i++){
-    const z=-1.35+i*.9;
-    part(g,new THREE.CylinderGeometry(.31,.35,.82,14),0x805333,1.55,.48,z);
+    const z=-1.25+i*.88;
+    part(g,new THREE.CylinderGeometry(.3,.35,.82,14),0x805333,1.55,.48,z);
     for(const y of[.18,.48,.78])part(g,new THREE.TorusGeometry(.32,.035,6,14),0x514139,1.55,y,z);
     for(let k=0;k<5;k++)part(g,box(.035,.68,.025),0x9a7048,1.55-.22+k*.11,.48,z+.29);
   }
-  for(let i=0;i<2;i++){
-    const hay=part(g,box(.78,.62,.68),0xc1a05b,-1.45+i*.95,.42,-.25);hay.rotation.y=(i%2)*.18;
-    for(let k=0;k<4;k++)part(g,box(.62,.025,.025),0x927341,-1.45+i*.95,.18+k*.15,.11);
+  for(let i=0;i<3;i++){
+    const hay=part(g,box(.78,.62,.68),0xc1a05b,-1.65+i*.86,.42,-.45);
+    hay.rotation.y=(i%2)*.18;
+    for(let k=0;k<4;k++)part(g,box(.62,.025,.025),0x927341,-1.65+i*.86,.18+k*.15,-.09);
   }
-  // Детализированная деревянная телега: рама, настил, борта, ось, четыре спицы на каждом колесе и ручки
+  // Поленница у боковой стены
+  for(let row=0;row<3;row++)for(let k=0;k<4;k++){
+    const log=part(g,new THREE.CylinderGeometry(.09,.09,.95,8),row%2?0x9a7048:0x795333,3.0,.22+row*.19,-1.25+k*.42);
+    log.rotation.z=Math.PI/2;
+  }
+  // Телега с деревянными колёсами и мешками
   const cart=new THREE.Group();cart.position.set(0,0,0);g.add(cart);
   part(cart,box(1.55,.14,1.02),0x795333,0,.55,3.42);
   for(let i=0;i<6;i++)part(cart,box(.22,.035,.94),i%2?0x9a7048:0x87603b,-.64+i*.256,.64,3.42);
   for(const x of[-.77,.77]){
     part(cart,box(.09,.48,1.08),0x5b3b27,x,.88,3.42);
     for(let k=0;k<4;k++)part(cart,box(.07,.07,1.02),0xa0784e,x,.7+k*.12,3.42);
-    for(const z of[2.9,3.94])part(cart,box(.09,.48,.09),0x493020,x,.88,z);
   }
-  for(const z of[2.9,3.94]){
-    part(cart,box(1.58,.48,.09),0x69472d,0,.88,z);
-    for(let i=0;i<6;i++)part(cart,box(.035,.4,.035),0x9a7048,-.62+i*.248,.88,z+.055);
-  }
-  part(cart,new THREE.CylinderGeometry(.075,.075,1.95,12),0x51402d,0,.42,3.42).rotation.z=Math.PI/2;
-  for(const x of[-.93,.93]){
-    const wheel=part(cart,new THREE.TorusGeometry(.39,.085,10,24),0x38291f,x,.42,3.42);wheel.rotation.y=Math.PI/2;
-    const hub=part(cart,new THREE.CylinderGeometry(.13,.13,.2,12),0x9a754c,x,.42,3.42);hub.rotation.z=Math.PI/2;
-    for(let k=0;k<10;k++){
-      const spoke=part(cart,box(.065,.065,.66),0x8c633d,x,.42,3.42);
-      spoke.rotation.y=Math.PI/2;spoke.rotation.x=k*Math.PI/5;
+  for(const x of[-.77,.77]){
+    const wheel=part(cart,new THREE.TorusGeometry(.42,.075,8,18),0x493020,x,.48,3.42);
+    wheel.rotation.y=Math.PI/2;
+    part(cart,new THREE.CylinderGeometry(.08,.08,.18,10),0x999083,x,.48,3.42);
+    for(let k=0;k<8;k++){
+      const spoke=part(cart,box(.055,.72,.055),0x795333,x,.48,3.42);
+      spoke.rotation.z=k*Math.PI/4;
     }
   }
-  for(const x of[-.48,.48]){
-    const handle=part(cart,box(.1,.1,1.55),0x69472d,x,.49,4.62);handle.rotation.x=-.04;
-    part(cart,box(.12,.12,.34),0x493020,x,.49,5.35);
+  for(const x of[-.45,.45]){
+    const handle=part(cart,box(.09,.09,1.45),0x5b3b27,x,.48,4.55);
+    handle.rotation.x=-.06;
   }
-  // Небольшой груз в телеге
   for(let i=0;i<3;i++){
-    const sack=part(cart,new THREE.SphereGeometry(.22,12,10),0xb99a68,-.38+i*.38,.93,3.38+(i%2)*.22);
-    sack.scale.set(1,1.2,.9);
+    const sack=part(cart,new THREE.SphereGeometry(.25,12,10),0xb99a68,-.42+i*.42,.94,3.42);
+    sack.scale.y=1.2;
   }
-  // Фасадные фонари и кузнечная фурнитура амбара
-  for(const x of[-1.78,1.78]){
-    part(g,box(.2,.42,.09),0x493020,x,1.92,2.34);
-    part(g,box(.1,.1,.32),0x51402f,x,2.08,2.5);
-    part(g,box(.3,.08,.28),0x493020,x,2.2,2.62);
-    part(g,box(.23,.3,.2),0xc18a3d,x,1.91,2.62);
-    part(g,box(.07,.36,.07),0x38271e,x-.14,1.91,2.62);
-    part(g,box(.07,.36,.07),0x38271e,x+.14,1.91,2.62);
-    part(g,box(.34,.07,.27),0x38271e,x,1.73,2.62);
-    part(g,box(.34,.07,.27),0x38271e,x,2.09,2.62);
-    part(g,box(.38,.09,.32),0x5a4029,x,2.27,2.62);
-    part(g,new THREE.SphereGeometry(.045,8,6),0xd6b36c,x,2.28,2.65);
-  }
-  // Декоративная вентиляционная решётка на фронтоне
-  for(let k=-2;k<=2;k++){
-    const slat=part(g,box(.055,.34,.045),0x6f4a2d,k*.13,3.28,2.31);
-    slat.rotation.z=k*.08;
-  }
-  part(g,box(.82,.07,.07),0x493020,0,3.08,2.3);
-  part(g,box(.82,.07,.07),0x493020,0,3.48,2.3);
-  // Каменные угловые блоки и усиленные деревянные стойки фасада
-  for(const x of[-2.58,2.58])for(let y=.62;y<=2.45;y+=.62){
-    part(g,box(.22,.16,.12),0x8b877b,x,y,2.28);
-  }
-  for(const x of[-2.35,2.35]){
-    const brace=part(g,box(.12,1.05,.1),0x4a3020,x,1.72,2.29);
-    brace.rotation.z=x<0?-.52:.52;
-  }
-  // Каменные ступени перед воротами
-  part(g,box(2.65,.2,.58),0x77736a,0,.12,2.5);
 }},
  warehouse:{n:'Склад ресурсов',w:32,st:18,make:g=>{
   house(g,5.4,4.4,0x8a7356,0x4a4b50);
