@@ -240,7 +240,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   if(p.door!==targetDoor){p.door=targetDoor}
   let tx=g.x,tz=g.z,walking=false;
   if(target){
-   const depth=target.type==='house'?2.0:target.type==='lumber'?1.9:target.type==='quarry'?1.35:2.1;
+   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
    const doorZ=target.z+depth;
    if(p.phase==='outside'){
     tx=target.x+Math.sin(p.age)*.35;tz=doorZ+1.15;
