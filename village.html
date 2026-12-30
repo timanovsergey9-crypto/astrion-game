@@ -35,7 +35,7 @@ function house({w,d,floors=1,rise,wall,roof,frame=true,chimney=true,doorX=0}){
  for(let f=0;f<floors;f++){const y=2.45+f*2.6;for(let i=0;i<n;i++){const x=-hw+(i+.5)*w/n;if(f||Math.abs(x-doorX)>1.4)win(g,x,y,hd+.05,0);win(g,x,y,-hd-.05,Math.PI)}for(const s of[-1,1])win(g,s*(hw+.05),y,0,s*Math.PI/2)}
  if(frame)for(let f=0;f<=floors;f++){const y=1.08+f*2.6-(f===floors?.1:0);for(const s of[-1,1]){box(w+.2,.17,.14,wood,0,y,s*(hd+.07),g);box(.14,.17,d+.2,wood,s*(hw+.07),y,0,g)}}
  if(frame)for(const x of[-hw,hw])for(const z of[-hd,hd])box(.24,H,.24,wood,x,1+H/2,z,g);
- box(1.2,2.1,.16,door,doorX,2.05,hd+.08,g);box(1.5,.16,.3,wood,doorX,3.18,hd+.1,g);for(let i=0;i<3;i++)box(1.7+i*.2,.3,.45,stone,doorX,.75-i*.3,hd+.25+i*.35,g);
+ const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(doorX-.6,1,hd+.08);g.add(hinge);box(1.2,2.1,.16,door,.6,1.05,0,hinge);hinge.userData.closed=0;hinge.userData.open=-1.18;hinge.userData.wantOpen=false;box(1.5,.16,.3,wood,doorX,3.18,hd+.1,g);for(let i=0;i<3;i++)box(1.7+i*.2,.3,.45,stone,doorX,.75-i*.3,hd+.25+i*.35,g);
  const tri=new THREE.Shape([new THREE.Vector2(-hd,T),new THREE.Vector2(hd,T),new THREE.Vector2(0,ridge)]);
  for(const s of[-1,1])add(new THREE.ShapeGeometry(tri),wall,s*(hw-.02),0,0,g).rotation.y=Math.PI/2;
  for(const s of[-1,1]){const r=new THREE.Group();r.position.y=ridge;r.rotation.x=s*Math.atan(k);g.add(r);box(w+1,.14,L,wood,0,0,s*L/2,r);
