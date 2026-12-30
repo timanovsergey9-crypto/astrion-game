@@ -1,0 +1,418 @@
+{
+  "schemaVersion": "1.0",
+  "world": {
+    "name": "Эльдария",
+    "game": "ASTRION",
+    "boundsKm": {
+      "x": [
+        0,
+        240
+      ],
+      "y": [
+        0,
+        190
+      ]
+    },
+    "origin": "south-west",
+    "xAxis": "east",
+    "yAxis": "north",
+    "continuous": true,
+    "oceanSurroundsMainContinent": true,
+    "southernArchipelagoKm": {
+      "x": [
+        90,
+        190
+      ],
+      "y": [
+        -15,
+        0
+      ]
+    },
+    "startRegion": "central-valley",
+    "exploration": "scout-revealed-fog-of-war"
+  },
+  "regions": [
+    {
+      "id": "central-valley",
+      "name": "Сердце Эльдарии",
+      "boundsKm": {
+        "x": [
+          95,
+          145
+        ],
+        "y": [
+          75,
+          115
+        ]
+      },
+      "elevationM": [
+        100,
+        350
+      ],
+      "climate": "temperate",
+      "biomes": [
+        "river-valley",
+        "meadow",
+        "mixed-forest",
+        "lake-shore"
+      ],
+      "resources": [
+        "fertile-soil",
+        "clay",
+        "freshwater-fish",
+        "timber"
+      ],
+      "role": "starting-region"
+    },
+    {
+      "id": "frost-march",
+      "name": "Край Мороза",
+      "boundsKm": {
+        "x": [
+          65,
+          185
+        ],
+        "y": [
+          150,
+          190
+        ]
+      },
+      "elevationM": [
+        1200,
+        3500
+      ],
+      "climate": "cold-alpine",
+      "biomes": [
+        "snowfield",
+        "glacier",
+        "mountain-forest",
+        "rock"
+      ],
+      "resources": [
+        "iron",
+        "silver",
+        "rare-minerals",
+        "stone"
+      ]
+    },
+    {
+      "id": "green-sea",
+      "name": "Зелёное море",
+      "boundsKm": {
+        "x": [
+          0,
+          65
+        ],
+        "y": [
+          55,
+          145
+        ]
+      },
+      "elevationM": [
+        250,
+        900
+      ],
+      "climate": "temperate-wet",
+      "biomes": [
+        "ancient-forest",
+        "upland",
+        "clearings"
+      ],
+      "resources": [
+        "timber",
+        "game",
+        "berries",
+        "herbs",
+        "stone"
+      ]
+    },
+    {
+      "id": "great-steppes",
+      "name": "Великие степи",
+      "boundsKm": {
+        "x": [
+          155,
+          220
+        ],
+        "y": [
+          85,
+          150
+        ]
+      },
+      "elevationM": [
+        150,
+        500
+      ],
+      "climate": "temperate-dry",
+      "biomes": [
+        "grassland",
+        "steppe",
+        "river-meadow"
+      ],
+      "resources": [
+        "grain",
+        "horses",
+        "livestock"
+      ]
+    },
+    {
+      "id": "mistlands",
+      "name": "Туманные земли",
+      "boundsKm": {
+        "x": [
+          20,
+          85
+        ],
+        "y": [
+          20,
+          75
+        ]
+      },
+      "elevationM": [
+        0,
+        250
+      ],
+      "climate": "wetland",
+      "biomes": [
+        "marsh",
+        "fen",
+        "reed-bed"
+      ],
+      "resources": [
+        "peat",
+        "medicinal-plants",
+        "reeds",
+        "rare-wildlife"
+      ]
+    },
+    {
+      "id": "red-badlands",
+      "name": "Красные пустоши",
+      "boundsKm": {
+        "x": [
+          170,
+          230
+        ],
+        "y": [
+          20,
+          75
+        ]
+      },
+      "elevationM": [
+        300,
+        1100
+      ],
+      "climate": "dry",
+      "biomes": [
+        "dry-hills",
+        "rocky-ground",
+        "scrub"
+      ],
+      "resources": [
+        "copper",
+        "clay",
+        "stone"
+      ]
+    },
+    {
+      "id": "sea-realms",
+      "name": "Морские владения",
+      "boundsKm": {
+        "x": [
+          75,
+          175
+        ],
+        "y": [
+          0,
+          35
+        ]
+      },
+      "elevationM": [
+        0,
+        150
+      ],
+      "climate": "warm-maritime",
+      "biomes": [
+        "coast",
+        "beach",
+        "estuary",
+        "harbour"
+      ],
+      "resources": [
+        "fish",
+        "salt",
+        "shell-lime",
+        "trade"
+      ]
+    },
+    {
+      "id": "dawn-archipelago",
+      "name": "Архипелаг Рассвета",
+      "boundsKm": {
+        "x": [
+          90,
+          190
+        ],
+        "y": [
+          -15,
+          0
+        ]
+      },
+      "elevationM": [
+        0,
+        450
+      ],
+      "climate": "maritime",
+      "biomes": [
+        "island",
+        "coastal-forest",
+        "rocky-shore"
+      ],
+      "resources": [
+        "fish",
+        "salt",
+        "marine-resources"
+      ]
+    },
+    {
+      "id": "stone-crowns",
+      "name": "Каменные короны",
+      "boundsKm": {
+        "x": [
+          175,
+          230
+        ],
+        "y": [
+          65,
+          145
+        ]
+      },
+      "elevationM": [
+        700,
+        1800
+      ],
+      "climate": "highland",
+      "biomes": [
+        "highland",
+        "mountain-lake",
+        "gorge",
+        "waterfall"
+      ],
+      "resources": [
+        "stone",
+        "iron",
+        "mountain-resources"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "northern-peaks",
+      "name": "Хребет Северных Вершин",
+      "type": "mountain-range",
+      "anchorKm": {
+        "x": 125,
+        "y": 170
+      }
+    },
+    {
+      "id": "eldar-river",
+      "name": "Река Эльдар",
+      "type": "river",
+      "sourceKm": {
+        "x": 125,
+        "y": 172
+      },
+      "mouthKm": {
+        "x": 135,
+        "y": 15
+      },
+      "rule": "must-follow-downhill-hydrology"
+    },
+    {
+      "id": "mirror-lake",
+      "name": "Озеро Зеркальное",
+      "type": "lake",
+      "anchorKm": {
+        "x": 125,
+        "y": 105
+      }
+    },
+    {
+      "id": "white-winds-lake",
+      "name": "Озеро Белых Ветров",
+      "type": "lake",
+      "anchorKm": {
+        "x": 100,
+        "y": 135
+      }
+    },
+    {
+      "id": "quiet-waters-lake",
+      "name": "Озеро Тихих Вод",
+      "type": "lake",
+      "anchorKm": {
+        "x": 155,
+        "y": 95
+      }
+    },
+    {
+      "id": "everlasting-shadow",
+      "name": "Лес Вечной Тени",
+      "type": "forest",
+      "boundsKm": {
+        "x": [
+          15,
+          65
+        ],
+        "y": [
+          75,
+          140
+        ]
+      }
+    },
+    {
+      "id": "kings-pass",
+      "name": "Перевал Королей",
+      "type": "mountain-pass",
+      "routeRule": "locate-at-lowest-traversable-saddle"
+    },
+    {
+      "id": "dawn-delta",
+      "name": "Дельта Рассвета",
+      "type": "river-delta",
+      "anchorKm": {
+        "x": 135,
+        "y": 15
+      }
+    }
+  ],
+  "politicalPowers": {
+    "status": "provisional-not-canon",
+    "candidates": [
+      "Вальдория",
+      "Эльмарк",
+      "Аурелия",
+      "Сарвена",
+      "Рагнар",
+      "Союз Туманных Земель"
+    ],
+    "independentGroups": [
+      "северные кланы",
+      "степные племена",
+      "горные общины",
+      "вольный город Тарис",
+      "островные княжества",
+      "лесные поселения"
+    ]
+  },
+  "implementationPriority": [
+    "elevation",
+    "hydrology",
+    "climate",
+    "biomes-and-resources",
+    "roads-and-settlement-sites",
+    "political-regions",
+    "fog-of-war"
+  ]
+}
