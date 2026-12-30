@@ -180,7 +180,7 @@ function addPerson(){
  const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
- people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso}});
+ people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
 }
 function place(type,x,z,free){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);
@@ -244,10 +244,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    const doorZ=target.z+depth,lane=0;
    if(p.phase==='outside'){
     tx=target.x+lane;tz=doorZ+1.15;
-    if(Math.hypot(tx-g.x,tz-g.z)<.65){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
+    if(Math.hypot(tx-g.x,tz-g.z)<.85){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
    }else if(p.phase==='entering'){
     tx=target.x+lane;tz=doorZ-.9;
-    if(Math.hypot(tx-g.x,tz-g.z)<.45){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=false}
+    if(Math.hypot(tx-g.x,tz-g.z)<.7){p.phase='inside';p.inside=true;p.taskTimer=homeVisit?18:12;p.g.visible=true;if(targetDoor)targetDoor.userData.wantOpen=false}
    }else if(p.phase==='inside'){
     // Житель перемещается внутри помещения, оставаясь скрытым за непрозрачными стенами.
     tx=target.x+lane*.55+Math.sin(p.t*.8+p.age)*.24;tz=target.z+Math.cos(p.t*.65+p.age)*.24;
@@ -270,10 +270,12 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     const h=H(x,z),oldH=H(g.x,g.z);
     const doorway=!!target&&Math.abs(x-target.x)<.72&&z>target.z+.25&&z<target.z+3.6;
     if(!doorway&&(h<1.6||Math.abs(h-oldH)>.65))return true;
-    for(const b of builds){
+    const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside');
+    if(!skipColl)for(const b of builds){
      if(b===target)continue;
-     const rx=b.type==='house'?3.0:b.type==='lumber'?4.2:b.type==='farm'?5.0:3.4;
-     const rz=b.type==='house'?2.5:b.type==='lumber'?3.4:b.type==='farm'?4.0:3.0;
+     const rx=b.type==='house'?2.4:b.type==='lumber'?3.9:b.type==='farm'?0:3.3;
+     const rz=b.type==='house'?1.9:b.type==='lumber'?1.8:b.type==='farm'?0:1.5;
+     if(rx<=0||rz<=0)continue;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
     if(!doorway)for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
@@ -290,6 +292,15 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   }
   p.lastX=g.x;p.lastZ=g.z;
   g.y=H(g.x,g.z);
+  if(walking&&p.phase==='outside'){
+   const mv=Math.hypot(g.x-p.lx,g.z-p.lz);
+   if(mv<0.02){p.stuck+=dt}else{p.stuck=0}
+   if(p.stuck>2.5&&target){
+    const d2=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
+    g.x=target.x+Math.sin(p.age)*0.3;g.z=target.z+d2+1.3;
+    p.stuck=0;p.lx=g.x;p.lz=g.z;
+   }else{p.lx=g.x;p.lz=g.z}
+  }
   const r=p.rig,sw=walking?Math.sin(p.t*8):Math.sin(p.t*1.5)*.035;
   r.legL.rotation.x=sw*.72;r.legR.rotation.x=-sw*.72;
   r.armL.rotation.x=p.phase==='inside'?Math.sin(p.t*5)*.42:-sw*.48-.06;
