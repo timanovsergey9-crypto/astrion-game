@@ -13,8 +13,7 @@ function build(game,hd,village){
 const list=${list};
 return{glass,make(n){smoke.length=0;const c=list[n%6],h=house(c);if(c.wing){const w=house({w:3.6,d:3.6,rise:1.8,wall:logs,roof:green,chimney:false,frame:false});w.position.set(2.2,0,3.6);w.rotation.y=Math.PI/2;h.add(w)}
 h.userData.puffs=smoke.flatMap(([g,x,y,z])=>[0,1,2,3].map(i=>{const m=add(new THREE.SphereGeometry(.3,6,5),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.35,depthWrite:false}),x,y,z,g);m.castShadow=false;return{m,x,y,i}}));h.scale.setScalar(.6);return h}}})();
-const list0=[[4.6,3.8],[7.8,5.8],[6.5,5],[11,5],[8.5,6.5],[7,5]];
-TYPES.house.make=g=>{const hs=builds.filter(b=>b.type==='house');let n=hs.findIndex(b=>b.g===g);if(n<0)n=hs.length;const h=Houses.make(n+1);g.add(h);g.userData.puffs=h.userData.puffs;h.traverse(o=>{if(o.name==='astrion_door')g.userData.door=o});const w=h.children[1];w.material=w.material.clone();g.userData.interiorWall=w;const size=list0[(n+1)%6];g.userData.half={x:size[0]*.3,z:size[1]*.3};g.userData.doorDx=(g.userData.door.position.x+.6)*.6};
+TYPES.house.make=g=>{const hs=builds.filter(b=>b.type==='house');let n=hs.findIndex(b=>b.g===g);if(n<0)n=hs.length;const h=Houses.make(n+1);g.add(h);g.userData.puffs=h.userData.puffs;h.traverse(o=>{if(o.name==='astrion_door')g.userData.door=o});const w=h.children[1];w.material=w.material.clone();g.userData.interiorWall=w};
 for(const b of builds)if(b.type==='house'){b.g.clear();TYPES.house.make(b.g)}
 // камера`);
  return swap(s,"camUpdate();R.render(scene,cam)","Houses.glass.emissiveIntensity=day<.35?1.8:0;for(const b of builds)for(const p of b.g.userData.puffs||[]){const t=(now*.0002+p.i/4)%1;p.m.position.x=p.x+t*t*2;p.m.position.y=p.y+t*3;p.m.scale.setScalar(.4+t*1.3)}camUpdate();R.render(scene,cam)");
