@@ -210,13 +210,13 @@ function updateFields(dt){const o=new THREE.Object3D(),col=new THREE.Color();
    let size=b.stage==='sow'?(at<b.prog?.15:0):b.stage==='grow'?.15+.85*b.grow:(at<b.prog?0:1);
    o.position.set(-3.3+k*.47,.2+c.h*size/2,-2.72+row*1.5);o.scale.set(c.w*size,c.h*size,c.w*size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col)}
   m.visible=true;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
-const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,food:9}};
+const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,food:9},cowpen:{time:12,milk:4}};
 function bank(b){const dir=Math.sign(river(b.x)-b.z)||1;let z=b.z;while(H(b.x,z)>1.05&&Math.abs(z-b.z)<30)z+=dir*.5;return[z,dir]}
 function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,workersOf(b).indexOf(p));if(!p.tn||p.tn.b!==b)p.tn={b,t:0};
  let tx=b.x+Math.sin(p.t*.35+n*2)*1.7,tz=b.z+.6+Math.cos(p.t*.3+n)*.9,dir=1;
  if(b.type==='fisher'){const [z,d]=bank(b);tx=b.x-1+n*1.6;tz=z;dir=d}
  const there=Math.hypot(tx-g.x,tz-g.z)<1.4;
- if(there){p.tn.t+=dt;if(b.type==='fisher')p.g.rotation.y=dir>0?0:Math.PI;if(p.tn.t>c.time){p.tn.t=0;res.food+=c.food;if(c.wool)res.wool=(res.wool||0)+c.wool;startHaul(p)}}
+ if(there){p.tn.t+=dt;if(b.type==='fisher')p.g.rotation.y=dir>0?0:Math.PI;if(p.tn.t>c.time){p.tn.t=0;res.food+=c.food;if(c.wool)res.wool=(res.wool||0)+c.wool;if(c.milk)res.milk=(res.milk||0)+c.milk;startHaul(p)}}
  p.atWork=there;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
  hold(p,'rod',b.type==='fisher'&&there,a=>{p.g.add(a);const r=part(a,box(.05,.05,3),0x8b6038,.25,1.6,1.6);r.rotation.x=-.3;part(a,box(.015,1.7,.015),0xe8eef2,.25,1.2,3.05);part(a,new THREE.SphereGeometry(.09,8,6),0xd9412e,.25,.35,3.05)});
  return[tx,tz]}
@@ -299,13 +299,13 @@ function updateForest(dt){for(const p of people){const j=p.lj;if(j&&j.fall){fell
   if(f.t<1.4)setTree(f.i,Math.min(1,f.t/1.2)**2*1.5,true);
   else if(!f.down){f.down=true;setTree(f.i,0,false);const [x,h,z,k]=trees[f.i];f.stump=new THREE.Group();f.stump.position.set(x,h,z);scene.add(f.stump);part(f.stump,new THREE.CylinderGeometry(.4*k,.46*k,.4,8),0x8a6238,0,.2,0)}
   else if(f.t>90){scene.remove(f.stump);setTree(f.i,0,true);felled.delete(f.i);felledTrees.splice(n,1)}}}
-const HAUL={coop:'barn',sheep:'barn',fisher:'barn',plot:'barn',lumber:'warehouse',quarry:'warehouse',mill:'barn',bakery:'barn'};
+const HAUL={coop:'barn',sheep:'barn',fisher:'barn',plot:'barn',lumber:'warehouse',quarry:'warehouse',mill:'barn',bakery:'barn',cowpen:'dairy',dairy:'barn'};
 function startHaul(p){const from=p.work,want=HAUL[from.type];if(!want)return;
  const near=t=>builds.filter(b=>b.type===t).map(b=>[Math.hypot(b.x-from.x,b.z-from.z),b]).sort((a,b)=>a[0]-b[0])[0];
  const to=near(want)||near(want==='barn'?'warehouse':'barn');if(!to||to[0]>60)return;
  if(p.item)p.g.remove(p.item);p.item=new THREE.Group();p.g.add(p.item);
  if(from.type==='lumber')for(let i=0;i<3;i++)part(p.item,box(.24,.07,1.5),i%2?0xc99a5e:0xb88a52,.3,1.5+i*.08,0);
- else if(from.type==='quarry')part(p.item,new THREE.DodecahedronGeometry(.25),0x9a9da0,0,1.02,.42);
+ else if(from.type==='quarry')part(p.item,new THREE.DodecahedronGeometry(.25),0x9a9da0,0,1.02,.42);\n else if(from.type==='cowpen'){const can=part(p.item,new THREE.CylinderGeometry(.22,.25,.48,12),0xe6e8df,0,1.05,.35);can.rotation.z=.08;part(p.item,new THREE.TorusGeometry(.23,.035,6,12),0x777e84,0,1.05,.35).rotation.x=Math.PI/2;part(p.item,new THREE.BoxGeometry(.12,.12,.12),0x777e84,0,1.34,.35)}\n else if(from.type==='dairy'){part(p.item,new THREE.BoxGeometry(.55,.38,.42),0xe7d8b2,0,1.08,.35);part(p.item,new THREE.BoxGeometry(.58,.08,.44),0x9b7047,0,1.3,.35)}
  else{const sack=part(p.item,new THREE.SphereGeometry(.27,10,8),from.type==='mill'?0xe8dfc8:from.type==='coop'?0xf6efd8:from.type==='sheep'?0xffffff:from.type==='fisher'?0x7fa9b8:from.type==='plot'?({potato:0x9a7748,carrot:0xe0802e}[from.crop]||0xd9b24a):0xc08a4a,0,1.08,.4);sack.scale.y=1.2}
  p.haul={to:to[1],t:0}}
 function yard(g){part(g,box(5.6,.1,4.6),0xa58a5a,0,.05,0);
@@ -795,14 +795,41 @@ const TYPES={
   part(g,box(.72,.055,.055),0xe1b76e,.38,6.9,.035);
   g.userData.flag=flag;
  }},
- cowpen:{n:'Коровник',w:30,st:8,job:'Пастух',make:g=>{
-  part(g,box(5,2,4),0x8b6b4a,0,1,0);
-  part(g,box(4.5,.15,3.5),0x6b4f3a,0,2.1,0);
-  for(let i=0;i<3;i++)part(g,box(.4,.6,.3),0xf5f5f0,-1.5+i*1.5,.3,1.5);
+ cowpen:{n:'Коровник',w:38,st:10,job:'Пастух',make:g=>{
+  const wood=0x765034,dark=0x3e2a1c,roof=0x70402f;
+  part(g,box(7.2,.28,6.2),0x8b7a5c,0,.14,0);part(g,box(6.7,.22,5.7),0x5b412c,0,.38,0);
+  for(const x of[-3.15,3.15])for(const z of[-2.55,2.55])part(g,box(.28,3.25,.28),wood,x,1.95,z);
+  for(const z of[-2.55,2.55]){part(g,box(6.5,.2,.22),wood,0,3.45,z);for(let y=.8;y<3.1;y+=.48)part(g,box(6.25,.09,.1),0x986a40,0,y,z)}
+  part(g,box(.2,2.8,.2),wood,-3.15,1.9,0);part(g,box(.2,2.8,.2),wood,3.15,1.9,0);
+  gableRoof(g,3.25,3.55,[0x70402f,0x854a34,0x5d392b],roof,dark);
+  part(g,box(2.2,2.5,.16),0x4c321f,-1.15,1.65,2.94);part(g,box(2.2,2.5,.16),0x4c321f,1.15,1.65,2.94);
+  for(const x of[-2.1,2.1]){part(g,box(.12,2.4,.08),0xb88955,x,1.65,3.05);for(let y=.65;y<2.8;y+=.42)part(g,box(.08,.07,.1),0xd2a46b,x,y,3.1)}
+  for(const x of[-2.25,2.25]){part(g,box(1.35,.35,.55),0x80552f,x,.72,-1.45);part(g,box(1.2,.18,.42),0xb99458,x,.98,-1.45);for(let k=0;k<5;k++)part(g,new THREE.ConeGeometry(.12,.55,5),0xc9a45f,x-.48+k*.24,1.25,-1.4)}
+  for(const x of[-1.2,1.2]){part(g,new THREE.CylinderGeometry(.42,.48,.16,12),0x8a9da0,x,.5,1.05);part(g,new THREE.CylinderGeometry(.35,.35,.04,12),0x6c9ca9,x,.6,1.05)}
+  const cows=[];for(let i=0;i<2;i++){const c=new THREE.Group(),z=-.65+i*1.5,x=i?1.15:-1.15;
+   const body=part(c,new THREE.SphereGeometry(.72,16,12),0xf0eee4,0,1.05,0);body.scale.set(1.05,.72,1.55);
+   for(const [px,pz,sc] of[[-.42,-.45,.3],[.38,.22,.34],[-.25,.58,.24],[.42,-.55,.22]]){const spot=part(c,new THREE.SphereGeometry(1,10,8),0x292522,px,1.1,pz);spot.scale.set(sc,.22,sc*1.25)}
+   const head=part(c,new THREE.SphereGeometry(.34,14,10),0xf0eee4,0,1.35,.92);head.scale.set(.9,.9,1.1);part(c,new THREE.SphereGeometry(.25,12,8),0xd98d85,0,1.18,1.18).scale.set(1,.55,.7);
+   for(const sx of[-1,1]){part(c,new THREE.ConeGeometry(.07,.34,7),0xd8c6a0,sx*.22,1.72,.8).rotation.z=sx*.45;part(c,new THREE.SphereGeometry(.11,9,7),0x292522,sx*.3,1.43,.95).scale.set(1,.55,1.5);for(const zz of[-.48,.48]){const leg=new THREE.Group();leg.position.set(sx*.43,.72,zz);c.add(leg);part(leg,box(.16,.68,.17),0xe7e2d5,0,-.3,0);part(leg,box(.17,.13,.2),0x302a27,0,-.65,.015)}}
+   part(c,new THREE.SphereGeometry(.16,10,8),0xe6b4b1,0,.58,-.35).scale.set(1,.8,1.25);const tail=part(c,new THREE.CylinderGeometry(.035,.025,.75,7),0xeee9df,0,1.12,-1.05);tail.rotation.x=-.45;
+   c.position.set(x,0,z);g.add(c);cows.push({g:c,i,speed:.45});}
+  g.userData.animals=cows;part(g,box(.45,.32,.12),0x3b3429,0,2.85,3.12);part(g,new THREE.SphereGeometry(.13,10,8),0xffd98a,0,2.85,3.2);
+ }},
+ dairy:{n:'Молочный завод',w:55,st:18,job:'Молочник',make:g=>{
+  const wood=0x68472d,stone=0x918d82,metal=0x9daeb4;
+  part(g,box(7.2,.3,5.8),0x817766,0,.15,0);part(g,box(6.7,2.7,5.2),0xd0c7ae,0,1.65,0);
+  for(const x of[-3.25,3.25])for(const z of[-2.45,2.45])part(g,box(.22,3.15,.22),wood,x,1.75,z);
+  gableRoof(g,3.3,3.05,[0x6c4935,0x81543b,0x593a2b],0x725039,wood);
+  for(const x of[-2.2,2.2]){part(g,box(1.05,.95,.1),0x8fc2d0,x,2.0,2.65);part(g,box(1.15,.1,.12),wood,x,2.0,2.72);part(g,box(.1,1.05,.12),wood,x,2.0,2.72)}
+  for(const x of[-1.9,0,1.9]){part(g,new THREE.CylinderGeometry(.62,.62,1.8,16),metal,x,1.45,-.75);part(g,new THREE.CylinderGeometry(.65,.65,.14,16),0x64747b,x,2.38,-.75);part(g,new THREE.TorusGeometry(.62,.045,8,18),0xd6e0e3,x,1.45,-.75);part(g,box(.12,.65,.12),0x68777c,x,2.65,-.75)}
+  for(let x=-1.9;x<1.9;x+=.5)part(g,box(.42,.08,.08),0x9aaeb5,x,2.48,-.75);
+  part(g,box(.55,2.2,.55),stone,2.55,4.0,-1.55);part(g,box(.72,.18,.72),0x5d6265,2.55,5.12,-1.55);
+  part(g,box(2.2,.18,1.2),wood,0,.48,3.15);for(let i=0;i<3;i++){part(g,box(.55,.42,.55),0xe4d7b6,-.65+i*.65,.78,3.15);part(g,box(.58,.08,.58),wood,-.65+i*.65,1.02,3.15)}
+  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.0,.4,2.7);g.add(door);part(door,box(1.25,2.0,.14),wood,.62,1,0);door.userData.closed=0;door.userData.open=-1.18;door.userData.wantOpen=false;
  }}
 };
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
-let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35,speed=1;
+let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,milk:0,cheese:0,butter:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35,speed=1;
 function addPerson(){
  const g=new THREE.Group(),i=people.length;
  const clothes=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580,0x476b52,0x9a6337][i%6];
@@ -1023,7 +1050,7 @@ let resetArmedUntil=0;
 function ui(){if(typeof panelB!=='undefined'&&builds.length)queueMicrotask(()=>renderStaff());
 const wood=res.wood|0, food=res.food|0, stone=res.stone|0, wh=builds.filter(b=>b.type==='warehouse').length*500||180, pop=people.length, cap=builds.filter(b=>b.type==='house').length*4||4;
 const t=String(clock*24|0).padStart(2,'0')+':00';
-$('top').innerHTML=`<span class="${wood<20?'low':wood<50?'warn':''}">🪵 ${wood}</span> <span class="${stone<10?'low':''}">🪨 ${stone}</span> <span class="${food<15?'low':food<40?'warn':''}">🍎 ${food}</span> <span>🌾 ${res.wheat|0}</span> <span>🥔 ${res.potato|0}</span> <span>🥕 ${res.carrot|0}</span> <span>⚙️ ${res.flour|0}</span> <span>🧶 ${res.wool|0}</span> <span>🔩 ${res.iron|0}</span> <span>🧱 ${res.clay|0}</span> <span>👜 ${res.leather|0}</span> <span>🍯 ${res.honey|0}</span> <span>🪵 ${res.planks|0}</span> <span>🍞 ${res.bread|0}</span> <span>📦 ${(wood+stone)}/${wh}</span> <span class="${pop>=cap?'warn':''}">👥 ${pop}/${cap}</span> <span>🕒 ${t}</span>`}
+$('top').innerHTML=`<span class="${wood<20?'low':wood<50?'warn':''}">🪵 ${wood}</span> <span class="${stone<10?'low':''}">🪨 ${stone}</span> <span class="${food<15?'low':food<40?'warn':''}">🍎 ${food}</span> <span>🌾 ${res.wheat|0}</span> <span>🥔 ${res.potato|0}</span> <span>🥕 ${res.carrot|0}</span> <span>⚙️ ${res.flour|0}</span> <span>🧶 ${res.wool|0}</span> <span>🔩 ${res.iron|0}</span> <span>🧱 ${res.clay|0}</span> <span>👜 ${res.leather|0}</span> <span>🍯 ${res.honey|0}</span> <span>🥛 ${res.milk|0}</span> <span>🧀 ${res.cheese|0}</span> <span>🧈 ${res.butter|0}</span> <span>🪵 ${res.planks|0}</span> <span>🍞 ${res.bread|0}</span> <span>📦 ${(wood+stone)}/${wh}</span> <span class="${pop>=cap?'warn':''}">👥 ${pop}/${cap}</span> <span>🕒 ${t}</span>`}
 $('bar').innerHTML='';
 const menu=document.createElement('div');menu.className='p';menu.id='menu';menu.style.display='none';document.body.appendChild(menu);
 function btn(parent,html,fn){const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b}
@@ -1103,13 +1130,13 @@ else if(p.work.type==='forge'){if(atIndoorWork&&res.ore>=.5){res.ore-=.5;res.iro
 else if(p.work.type==='apiary'){if(atIndoorWork)res.honey=(res.honey||0)+.15}
 else if(p.work.type==='workshop'){if(atIndoorWork&&res.wood>=1){res.wood-=1;res.planks=(res.planks||0)+.6}}
 else if(p.work.type==='well'){if(atIndoorWork){res.food+=.15;for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<25)q.hunger=Math.max(0,(q.hunger||0)-.4)}}
-else if(p.work.type==='cowpen'){if(atIndoorWork)res.food+=.2}
+else if(p.work.type==='dairy'){if(atIndoorWork&&(res.milk||0)>=.35){res.milk-=.35;res.cheese=(res.cheese||0)+.22;res.butter=(res.butter||0)+.12;res.food+=.28}}\nelse if(p.work.type==='cowpen'){if(atIndoorWork)res.food+=.2}
 else if(p.work.type==='tower'){if(atIndoorWork){for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<40)q.hunger=Math.max(0,(q.hunger||0)-.2)}}
 else if(p.work.type==='lumber'){}else if(atIndoorWork&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food+people.filter(p=>!p.work).length*.1);
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
- res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','flour','wool'])res[c]=Math.min(res[c]||0,foodCap);
+ res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','flour','wool','milk','cheese','butter'])res[c]=Math.min(res[c]||0,foodCap);
  res.wood=Math.min(res.wood,materialCap);res.stone=Math.min(res.stone,materialCap);
  if(res.wool>=5){const p=people.find(q=>!q.warm);if(p){res.wool-=5;dress(p);say(p.name+': новый тёплый шарф')}}
  if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
@@ -1149,7 +1176,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
    [tx,tz]=tender(p,wdt);
   }else if(target){
    p.atWork=!!(p.work===target&&!homeVisit&&p.inside&&p.phase==='inside'&&p.currentTarget===target);
-   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:(target.type==='warehouse'||target.type==='barn')?2.35:2.1;
+   const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:(target.type==='warehouse'||target.type==='barn'||target.type==='dairy'||target.type==='cowpen')?2.65:2.1;
    const doorZ=target.z+depth,lane=0;
    if(p.phase==='outside'){
     tx=target.x+lane;tz=doorZ+1.15;
@@ -1195,8 +1222,8 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
     const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10||p.work?.type==='hunter';
     if(!skipColl)for(const b of builds){
      if(b===target||b===p.eat?.c||(p.eat&&b===p.work))continue;
-     const rx=b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn')?3.15:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
-     const rz=b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn')?2.55:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
+     const rx=b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?3.4:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
+     const rz=b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?2.8:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
      if(rx<=0||rz<=0)continue;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
@@ -1218,7 +1245,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
    const mv=Math.hypot(g.x-p.lx,g.z-p.lz);
    if(mv<0.02){p.stuck+=dt}else{p.stuck=0}
    if(p.stuck>2.5&&target){
-    const d2=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:2.1;
+    const d2=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:(target.type==='dairy'||target.type==='cowpen')?2.65:2.1;
     g.x=target.x+Math.sin(p.age)*0.3;g.z=target.z+d2+1.3;
     p.stuck=0;p.lx=g.x;p.lz=g.z;
    }else{p.lx=g.x;p.lz=g.z}
