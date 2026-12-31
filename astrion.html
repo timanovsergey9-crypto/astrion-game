@@ -646,7 +646,7 @@ el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
 const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
 // симуляция: фиксированный шаг 1 с
 let acc=0,ticks=0,last=performance.now();
-function sim(){ticks++;for(const p of people)if(p.work){const atIndoorWork=p.atWork&&p.inside&&p.phase==='inside'&&p.currentTarget===p.work;if(p.work.type==='plot'&&p.atWork){const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(atIndoorWork&&p.work.type==='mill'&&res.wheat>=.25){res.wheat-=.25;res.flour+=.4;res.food+=.12}else if(atIndoorWork&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
+function sim(){ticks++;for(const p of people)if(p.work){const atIndoorWork=p.atWork&&p.inside&&p.phase==='inside'&&p.currentTarget===p.work;if(p.work.type==='plot'&&p.atWork){const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(p.work.type==='mill'){if(atIndoorWork&&res.wheat>=.25){res.wheat-=.25;res.flour+=.4;res.food+=.12}}else if(atIndoorWork&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food-people.length*.08);
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
