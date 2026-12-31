@@ -42,24 +42,12 @@ while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&
 const treeParts=[],felled=new Set();
 function forest(geo,color,y,kind='fir'){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();m.kind=kind;trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(trees[i][4]===kind?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.frustumCulled=false;m.castShadow=true;treeParts.push({m,y});scene.add(m)}
 // Детализированные ели: корневая шейка, фактурный ствол и несколько ярусов хвои
-// Геометрия крон с неровным живым контуром и несколькими сросшимися массами листвы.
-function crownGeo(lobes,seed){const out=new THREE.BufferGeometry(),verts=[],idx=[];let off=0;for(let n=0;n<lobes.length;n++){const [x,y,z,r,sy]=lobes[n],g=new THREE.SphereGeometry(1,16,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),w=1+.075*Math.sin(a*17+seed+n*2)*Math.cos(c*13+seed)+.035*Math.sin(b*21+seed*2);verts.push(x+a*r*w,y+b*r*sy*w,z+c*r*w)}for(let i=0;i<g.index.count;i++)idx.push(g.index.array[i]+off);off+=p.count;g.dispose()}out.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));out.setIndex(idx);out.computeVertexNormals();return out}
-function roughCone(radius,height,segments,seed){const g=new THREE.ConeGeometry(radius,height,segments,5),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),f=1+.045*Math.sin(a*7+seed+y*2)+.025*Math.cos(a*13-seed);p.setXYZ(i,x*f,y,z*f)}p.needsUpdate=true;g.computeVertexNormals();return g}
-// Ели: неровные ярусы хвои, заметные боковые лапы и фактурный ствол.
-forest(new THREE.CylinderGeometry(.42,.64,.85,12),0x59402a,.42,'fir');forest(new THREE.CylinderGeometry(.25,.4,3.25,12),0x67472d,1.7,'fir');
-forest(roughCone(2.15,3.15,16,2),0x244d2b,2.7,'fir');forest(roughCone(1.95,2.85,16,5),0x2d6033,3.85,'fir');forest(roughCone(1.62,2.65,16,8),0x36713a,5.0,'fir');forest(roughCone(1.28,2.35,14,11),0x3d7b40,6.05,'fir');forest(roughCone(.88,1.8,14,14),0x478746,6.95,'fir');
-for(let tier=0;tier<4;tier++){const y=2.05+tier*1.12,r=1.55-tier*.22;for(let arm=0;arm<8;arm++){const a=arm*Math.PI/4+tier*.27,branch=new THREE.CylinderGeometry(.035,.12,r*.92,6);branch.rotateZ(Math.PI/2);branch.rotateY(a);branch.translate(Math.cos(a)*r*.42,y,Math.sin(a)*r*.42);forest(branch,tier%2?0x315f32:0x28552d,0,'fir')}}
- // Дубы: разветвлённый ствол, скелет ветвей и асимметричная многослойная крона.
-forest(new THREE.CylinderGeometry(.48,.68,3.5,12),0x65452b,1.75,'oak');
-for(let arm=0;arm<6;arm++){const a=arm*Math.PI/3,br=new THREE.CylinderGeometry(.11,.2,2.15,8);br.rotateZ(Math.PI/2);br.rotateY(a);br.translate(Math.cos(a)*.72,3.0,Math.sin(a)*.72);forest(br,0x765034,0,'oak')}
-forest(crownGeo([[-1.0,4.0,0,1.35,1.0],[.9,4.05,.15,1.5,1.05],[0,4.7,0,1.55,1.0],[-.15,3.45,.9,1.25,1.0],[.1,3.55,-.9,1.25,1.0],[.05,5.35,.05,.95,1.0]],7),0x315d32,0,'oak');
-forest(crownGeo([[-.8,4.15,0,1.05,1],[.85,4.2,.1,1.15,1],[0,4.85,0,1.18,1],[-.1,3.65,.7,.9,1]],12),0x477b3d,0,'oak');
-// Берёзы: белая кора, естественные чёрные поперечные отметины, тонкие ветви и лёгкая крона.
-forest(new THREE.CylinderGeometry(.24,.38,5.1,12),0xe6e1ce,2.55,'birch');
-for(const [y,ang] of [[1.25,.4],[2.0,2.4],[2.8,4.5],[3.5,1.4]]){const mark=new THREE.CylinderGeometry(.245,.25,.13,12);mark.rotateY(ang);forest(mark,0x403b34,y,'birch')}
-for(let arm=0;arm<5;arm++){const a=arm*Math.PI*2/5,br=new THREE.CylinderGeometry(.035,.09,1.65,7);br.rotateZ(Math.PI/2);br.rotateY(a);br.translate(Math.cos(a)*.62,3.8,Math.sin(a)*.62);forest(br,0x8b8067,0,'birch')}
-forest(crownGeo([[-.55,4.45,0,.92,1.15],[.55,4.55,.1,.95,1.1],[0,5.05,0,1.0,1.15],[0,4.05,.55,.78,1.0]],19),0x527c43,0,'birch');
-forest(crownGeo([[0,5.25,0,.78,1.15],[-.55,4.75,.2,.7,1.1],[.52,4.8,-.1,.72,1.1]],23),0x638d4c,0,'birch');
+// Ели — высокие ярусные кроны
+forest(new THREE.CylinderGeometry(.38,.62,.72,8),0x59402a,.36,'fir');forest(new THREE.CylinderGeometry(.22,.38,2.55,9),0x67472d,1.48,'fir');forest(new THREE.ConeGeometry(2.05,3.25,10),0x244d2b,2.55,'fir');forest(new THREE.ConeGeometry(1.78,2.9,10),0x2d6033,3.75,'fir');forest(new THREE.ConeGeometry(1.48,2.65,10),0x36713a,4.9,'fir');forest(new THREE.ConeGeometry(1.15,2.35,9),0x3d7b40,5.95,'fir');forest(new THREE.ConeGeometry(.78,1.85,9),0x478746,6.85,'fir');
+// Дубы — широкая округлая крона из нескольких живых ярусов
+forest(new THREE.CylinderGeometry(.42,.58,2.7,9),0x65452b,1.35,'oak');forest(new THREE.SphereGeometry(2.05,9,7),0x315d32,3.25,'oak');forest(new THREE.SphereGeometry(1.72,9,7),0x3d7138,4.45,'oak');forest(new THREE.SphereGeometry(1.28,8,7),0x4a8040,5.25,'oak');
+// Берёзы — светлый ствол с тёмными отметинами и лёгкая округлая крона
+forest(new THREE.CylinderGeometry(.24,.34,4.7,8),0xe2dfc9,2.35,'birch');forest(new THREE.CylinderGeometry(.255,.255,.22,8),0x3b342c,1.15,'birch');forest(new THREE.CylinderGeometry(.245,.245,.18,8),0x3b342c,2.05,'birch');forest(new THREE.CylinderGeometry(.235,.235,.16,8),0x3b342c,3.0,'birch');forest(new THREE.SphereGeometry(1.35,9,7),0x527c43,4.45,'birch');forest(new THREE.SphereGeometry(1.05,8,7),0x638d4c,5.25,'birch');
 const matCache=new Map();
 function part(g,geo,color,x,y,z){
   let m=matCache.get(color);
