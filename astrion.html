@@ -37,6 +37,7 @@ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=H(x,z);pos.setY
 tg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));tg.computeVertexNormals();
 const mat=o=>new THREE.MeshStandardMaterial({roughness:.9,...o});
 const ground=new THREE.Mesh(tg,mat({vertexColors:true}));ground.receiveShadow=true;scene.add(ground);
+const riverU={time:{value:0},day:{value:1},sky:{value:new THREE.Color(0x9fc3e6)},fogColor:{value:new THREE.Color()},fogNear:{value:100},fogFar:{value:600}};
 const water=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat({color:0x2b6f9e,transparent:true,opacity:.85,roughness:.15,metalness:.3}));water.rotation.x=-Math.PI/2;water.position.y=.6;scene.add(water);
 // леса (временные модели)
 let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const trees=[];
@@ -50,6 +51,52 @@ forest(new THREE.CylinderGeometry(.38,.62,.72,8),0x59402a,.36,'fir');forest(new 
 forest(new THREE.CylinderGeometry(.42,.58,2.7,9),0x65452b,1.35,'oak');forest(new THREE.SphereGeometry(2.05,9,7),0x315d32,3.25,'oak');forest(new THREE.SphereGeometry(1.72,9,7),0x3d7138,4.45,'oak');forest(new THREE.SphereGeometry(1.28,8,7),0x4a8040,5.25,'oak');
 // Берёзы — светлый ствол с тёмными отметинами и лёгкая округлая крона
 forest(new THREE.CylinderGeometry(.24,.34,4.7,8),0xe2dfc9,2.35,'birch');forest(new THREE.CylinderGeometry(.255,.255,.22,8),0x3b342c,1.15,'birch');forest(new THREE.CylinderGeometry(.245,.245,.18,8),0x3b342c,2.05,'birch');forest(new THREE.CylinderGeometry(.235,.235,.16,8),0x3b342c,3.0,'birch');forest(new THREE.SphereGeometry(1.35,9,7),0x527c43,4.45,'birch');forest(new THREE.SphereGeometry(1.05,8,7),0x638d4c,5.25,'birch');
+function buildRiver(){const nx=520,nz=30,half=12,level=.72,pos=[],depth=[],ix=[];
+ for(let i=0;i<=nx;i++){const x=-260+i,c=river(x);for(let j=0;j<=nz;j++){const z=c+(j/nz*2-1)*half;pos.push(x,level,z);depth.push(level-H(x,z));if(i<nx&&j<nz){const a=i*(nz+1)+j;ix.push(a,a+1,a+nz+1,a+1,a+nz+2,a+nz+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('depth',new THREE.Float32BufferAttribute(depth,1));g.setIndex(ix);
+ const m=new THREE.ShaderMaterial({uniforms:riverU,transparent:true,side:THREE.DoubleSide,
+ vertexShader:`attribute float depth;varying float vD;varying vec3 vW;uniform float time;
+ void main(){vD=depth;vec3 p=position;p.y+=(sin(p.x*.45-time*1.6)+sin(p.x*.23+p.z*.6-time*1.1))*.035*smoothstep(0.,.8,depth);vW=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+ fragmentShader:`uniform float time,day,fogNear,fogFar;uniform vec3 sky,fogColor;varying float vD;varying vec3 vW;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+ float waves(vec2 p){return noise(p*.55+vec2(-time*.7,time*.12))+.55*noise(p*1.35+vec2(-time*1.3,-time*.2))+.25*noise(p*3.1+vec2(-time*1.9,time*.5));}
+ void main(){if(vD<=0.)discard;vec2 p=vW.xz;float e=.18,h=waves(p);
+  vec3 n=normalize(vec3((h-waves(p+vec2(e,0)))*1.3,1.,(h-waves(p+vec2(0,e)))*1.3));
+  vec3 v=normalize(cameraPosition-vW);float fres=.06+.8*pow(1.-max(dot(n,v),0.),3.);
+  vec3 col=mix(vec3(.17,.42,.38),vec3(.015,.09,.14),smoothstep(.15,3.2,vD));
+  col=mix(col,sky*1.05,clamp(fres,0.,.75));
+  vec3 sun=normalize(vec3(.35,.75,.3));col+=vec3(1.,.95,.8)*pow(max(dot(reflect(-sun,n),v),0.),90.)*.9*day;
+  float foam=smoothstep(.34,0.,vD+(noise(p*1.7+time*.6)-.5)*.3)+smoothstep(.72,.9,noise(p*vec2(.35,1.8)-vec2(time*1.1,0.)))*.12;
+  col=mix(col,vec3(.9,.95,.96),clamp(foam,0.,.85));col*=.25+.75*day;
+  float alpha=clamp(mix(.35,.94,smoothstep(0.,1.3,vD))+foam,0.,.96);
+  col=mix(col,fogColor,smoothstep(fogNear,fogFar,distance(cameraPosition,vW)));
+  gl_FragColor=vec4(col,alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`});
+ const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;scene.add(mesh);
+ // берег: мокрый песок у воды, сухой выше и плавный переход в траву
+ {const v=[],c=[],idx=[],cc=new THREE.Color(),n2=new THREE.Color(),ds=[3,5,6.5,7.5,8.5,9.5,10.5,11.5,13,15,17.5];
+  for(const side of[-1,1]){const base=v.length/3;for(let i=0;i<=nx;i++){const x=-260+i,z0=river(x);for(const d of ds){const z=z0+side*(d+(d>10?Math.sin(x*.37+d)*.8:0)),y=H(x,z);v.push(x,y+.09,z);
+     if(y<1.05)cc.set(0x8a7650).lerp(n2.set(0xa8926a),Math.max(0,y));else if(y<2.3)cc.set(0xd9c48e);else cc.set(0xd9c48e).lerp(n2.set(0x66904a),Math.min(1,(y-2.3)/1.8));
+     cc.offsetHSL(0,0,(Math.sin(x*2.3+d*7)*Math.cos(x*.9-d*3))*.025);c.push(cc.r,cc.g,cc.b)}}
+   const k=ds.length;for(let i=0;i<nx;i++)for(let j=0;j<k-1;j++){const a=base+i*k+j;idx.push(a,a+1,a+k,a+1,a+k+1,a+k)}}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));sg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));sg.setIndex(idx);sg.computeVertexNormals();
+  const shore=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));shore.receiveShadow=true;scene.add(shore)}
+ // камыш, камни и кувшинки
+ const o=new THREE.Object3D();
+ function strew(geo,color,count,lo,hi,put){const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.9}),count);let n=0;
+  for(let t=0;t<count*40&&n<count;t++){const x=-230+Math.random()*460,z=river(x)+(Math.random()*2-1)*13,y=H(x,z);if(y<lo||y>hi)continue;o.rotation.set(0,0,0);o.scale.setScalar(1);put(x,y,z);o.updateMatrix();im.setMatrixAt(n++,o.matrix)}
+  im.count=n;im.frustumCulled=false;scene.add(im)}
+ const clumps=[];for(let t=0;t<4000&&clumps.length<150;t++){const x=-230+Math.random()*460,z=river(x)+(Math.random()*2-1)*11,y=H(x,z);if(y>.25&&y<.95)clumps.push([x,z])}
+ const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.055,1.5,4),new THREE.MeshStandardMaterial({color:0x6f8f3c}),clumps.length*7),tips=new THREE.InstancedMesh(new THREE.CylinderGeometry(.085,.085,.34,6),new THREE.MeshStandardMaterial({color:0x6b4526}),clumps.length*7);
+ let n=0;for(const [x,z] of clumps)for(let i=0;i<7;i++,n++){const px=x+(Math.random()-.5)*1.4,pz=z+(Math.random()-.5)*1.1,y=H(px,pz),k=.6+Math.random()*.7,lean=(Math.random()-.5)*.25;
+  o.position.set(px,y+.75*k,pz);o.rotation.set(lean,0,lean);o.scale.set(1,k,1);o.updateMatrix();stems.setMatrixAt(n,o.matrix);o.position.y=y+1.45*k;o.scale.setScalar(i%2?1:0);o.updateMatrix();tips.setMatrixAt(n,o.matrix)}
+ stems.frustumCulled=tips.frustumCulled=false;scene.add(stems,tips);
+ strew(new THREE.DodecahedronGeometry(.3),0x9d978a,520,.4,1.9,(x,y,z)=>{o.position.set(x,y+.08,z);o.rotation.set(Math.random()*3,Math.random()*3,0);o.scale.set(.4+Math.random(),.3+Math.random()*.6,.4+Math.random())});
+ strew(new THREE.CircleGeometry(.45,10,.4,5.6).rotateX(-Math.PI/2),0x3f7f3a,140,-.6,.25,(x,y,z)=>{o.position.set(x,level+.06,z);o.rotation.y=Math.random()*6;o.scale.setScalar(.6+Math.random()*.7)});
+}
 const matCache=new Map();
 function part(g,geo,color,x,y,z){
   let m=matCache.get(color);
@@ -154,7 +201,7 @@ const MEAL=7;
 function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed||0)-dt);
  if(p.eat&&!builds.includes(p.eat.c))p.eat=null;
  if(p.bread)p.bread.visible=!!p.eat?.sit&&builds.includes(p.eat.c)&&p.eat.c.type!=='canteen';
- if(p.eat||p.hunger<90||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||res.food<1)return;
+ if(p.eat||p.hunger<90||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||['aim','shot','fetch','carry'].includes(p.hn?.s)||res.food<1)return;
  const d=c=>Math.hypot(c.x-p.g.position.x,c.z-p.g.position.z),near=t=>builds.filter(b=>b.type===t).sort((a,b)=>d(a)-d(b))[0];
  const taken=c=>new Set(people.filter(q=>q.eat&&q.eat.c===c).map(q=>q.eat.seat));
  const free=c=>{const t=taken(c);let n=0;while(t.has(n))n++;return n};
@@ -169,11 +216,58 @@ function eating(p,dt){const e=p.eat,g=p.g.position,table=e.c.type==='canteen';
  p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;return[tx,tz]}
 function updateAnimals(t){for(const b of builds)for(const a of b.g.userData.animals||[]){const s=t*.00025*a.speed+a.i*1.7,x=Math.sin(s)*1.8+Math.sin(s*2.3+a.i)*.4,z=.4+Math.cos(s*1.3+a.i)*1.3;
   const dx=x-a.g.position.x,dz=z-a.g.position.z;if(dx*dx+dz*dz>1e-7)a.g.rotation.y=Math.atan2(dx,dz);a.g.position.set(x,.08,z)}}
+const WILD={deer:{n:6,food:18,speed:1.3,prey:true},hare:{n:10,food:6,speed:1.8,prey:true},boar:{n:4,food:14,speed:1,prey:true},fox:{n:3,speed:1.6},duck:{n:8,speed:.7}};
+const wild=[];
+function beast(kind){const a=new THREE.Group(),legs=[];const leg=(x,y,z,h,c,w)=>{const l=new THREE.Group();l.position.set(x,y,z);a.add(l);part(l,box(w,h,w),c,0,-h/2,0);legs.push(l)};
+ const ball=(r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=part(a,new THREE.SphereGeometry(r,9,7),c,x,y,z);m.scale.set(sx,sy,sz);return m};
+ if(kind==='deer'){ball(.42,0xa9713f,0,1.05,0,.8,.85,1.5);part(a,box(.2,.62,.22),0xa9713f,0,1.45,.55).rotation.x=.45;ball(.2,0xb47c48,0,1.8,.75,.9,.9,1.35);ball(.14,0xf1e6d2,0,1.1,-.62);
+  for(const x of[-.11,.11]){part(a,box(.05,.45,.05),0x5a4330,x,2.12,.68).rotation.z=-x*3;part(a,box(.05,.25,.05),0x5a4330,x*2,2.22,.78).rotation.x=.8}
+  for(const x of[-.2,.2])for(const z of[-.4,.4])leg(x,.85,z,.85,0x7d5230,.1)}
+ else if(kind==='hare'){ball(.22,0x9a8a76,0,.28,0,1,1,1.35);ball(.15,0xa89884,0,.47,.26);ball(.09,0xf4f0e8,0,.3,-.32);for(const x of[-.06,.06])part(a,box(.05,.3,.04),0x9a8a76,x,.72,.22).rotation.x=-.2;for(const x of[-.11,.11])for(const z of[-.12,.16])leg(x,.18,z,.18,0x857662,.07)}
+ else if(kind==='boar'){ball(.45,0x4e3d31,0,.72,0,.9,.9,1.45);ball(.3,0x45362b,0,.68,.68,.9,.9,1.1);part(a,box(.2,.17,.2),0x8a6a5c,0,.6,1);for(const x of[-.14,.14]){part(a,new THREE.ConeGeometry(.04,.2,5),0xece5d0,x,.57,.96);part(a,box(.1,.16,.05),0x3a2c22,x*1.4,1,.62)}
+  for(const x of[-.22,.22])for(const z of[-.35,.4])leg(x,.45,z,.45,0x33271f,.14)}
+ else if(kind==='fox'){ball(.24,0xd06a2a,0,.5,0,.85,.85,1.6);ball(.17,0xd8742f,0,.68,.45);part(a,new THREE.ConeGeometry(.08,.24,6),0xf2ece0,0,.63,.67).rotation.x=Math.PI/2;for(const x of[-.09,.09])part(a,new THREE.ConeGeometry(.06,.18,4),0x3b2a20,x,.88,.42);
+  ball(.16,0xd06a2a,0,.55,-.55,.8,.8,2);ball(.1,0xf2ece0,0,.6,-.86);for(const x of[-.12,.12])for(const z of[-.22,.25])leg(x,.34,z,.34,0x3b2a20,.07)}
+ else{ball(.22,0x6b5540,0,.12,0,.9,.75,1.35);ball(.12,0x2f6b45,0,.38,.22);part(a,box(.09,.05,.14),0xe0a32c,0,.36,.37);ball(.1,0xd8d2c4,0,.16,-.26)}
+ if(kind!=='duck')a.scale.setScalar(1.3);scene.add(a);return{kind,g:a,legs,t:Math.random()*9,wait:Math.random()*4,tx:0,tz:0,dead:0}}
+function habitat(kind){if(kind==='duck'){const x=-90+Math.random()*180;return[x,river(x)]}
+ // опушки и поляны: рядом лес, но звери не спрятаны под кронами
+ for(let n=0;n<3000;n++){const a=Math.random()*Math.PI*2,r=45+Math.random()*100,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(H(x,z)>2.5&&H(x,z)<14&&openGround(x,z,6)&&trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<18)&&builds.every(b=>Math.hypot(b.x-x,b.z-z)>14))return[x,z]}
+ return[60,-60]}
+const openGround=(x,z,r)=>trees.every(t=>Math.hypot(t[0]-x,t[2]-z)>r);
+function spawnWild(){for(const kind in WILD)for(let i=0;i<WILD[kind].n;i++){const a=beast(kind);[a.hx,a.hz]=habitat(kind);a.tx=a.hx;a.tz=a.hz;a.g.position.set(a.hx,kind==='duck'?.72:H(a.hx,a.hz),a.hz);wild.push(a)}}
+function updateWild(dt){for(const a of wild){const c=WILD[a.kind],g=a.g.position;a.t+=dt;
+  if(a.dead){a.dead+=dt;a.g.rotation.z=Math.min(1.5,a.dead*4);if(a.dead>2)a.g.visible=false;if(a.dead>80){a.dead=0;a.g.rotation.z=0;a.g.visible=true;g.set(a.hx,H(a.hx,a.hz),a.hz);a.tx=a.hx;a.tz=a.hz}continue}
+  const dx=a.tx-g.x,dz=a.tz-g.z,l=Math.hypot(dx,dz);let moving=false;
+  if(a.frozen>0){a.frozen-=dt}
+  else if(l>.3){const st=Math.min(l,c.speed*dt),nx=g.x+dx/l*st,nz=g.z+dz/l*st;if(a.kind!=='duck'&&(H(nx,nz)<1.6||builds.some(b=>Math.hypot(b.x-nx,b.z-nz)<6))){a.tx=a.hx;a.tz=a.hz;if(Math.hypot(a.hx-g.x,a.hz-g.z)<1||builds.some(b=>Math.hypot(b.x-g.x,b.z-g.z)<6))[a.hx,a.hz]=habitat(a.kind)}else{g.x=nx;g.z=nz;moving=true}a.g.rotation.y=Math.atan2(dx,dz)}
+  else if((a.wait-=dt)<0){a.wait=2+Math.random()*6;if(a.kind==='duck'){a.tx=a.hx+(Math.random()-.5)*24;a.tz=river(a.tx)+(Math.random()-.5)*7}else{const x=a.hx+(Math.random()-.5)*16,z=a.hz+(Math.random()-.5)*16;if(openGround(x,z,3.5)){a.tx=x;a.tz=z}}}
+  g.y=a.kind==='duck'?.72+Math.sin(a.t*2)*.03:H(g.x,g.z)+(a.kind==='hare'&&moving?Math.abs(Math.sin(a.t*9))*.25:0);
+  a.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(a.t*8+(i%3?Math.PI:0))*.5:0)}}
+// охотник: выслеживает → целится из лука → стреляет → несёт добычу в амбар
+function hunter(p,dt){const b=p.work,g=p.g.position;if(!p.hn||p.hn.b!==b)p.hn={b,s:'seek',t:0,a:null,arrow:null};const j=p.hn;j.t+=dt;
+ const go=s=>{j.s=s;j.t=0};let tx=b.x,tz=b.z+3;
+ if(j.s==='seek'){let best=null,len=170;for(const a of wild){if(!WILD[a.kind].prey||a.dead||people.some(q=>q!==p&&q.hn&&q.hn.a===a))continue;const d=Math.hypot(a.g.position.x-b.x,a.g.position.z-b.z);if(d<len){len=d;best=a}}if(best&&j.t>3){j.a=best;go('stalk')}}
+ else if(j.s==='stalk'){const a=j.a.g.position;tx=a.x;tz=a.z;if(Math.hypot(tx-g.x,tz-g.z)<9){j.a.frozen=4;go('aim')}else if(j.t>60){g.x=a.x-6;g.z=a.z}}
+ else if(j.s==='aim'){const a=j.a.g.position;tx=g.x;tz=g.z;p.g.rotation.y=Math.atan2(a.x-g.x,a.z-g.z);j.a.frozen=2;
+  if(j.t>2){j.from=[g.x,g.y+1.2,g.z];j.arrow=part(scene,box(.05,.05,.9),0x8b6038,g.x,g.y+1.2,g.z);go('shot')}}
+ else if(j.s==='shot'){const a=j.a.g.position,k=Math.min(1,j.t/.35);tx=g.x;tz=g.z;j.arrow.position.set(j.from[0]+(a.x-j.from[0])*k,j.from[1]+(a.y+.6-j.from[1])*k,j.from[2]+(a.z-j.from[2])*k);j.arrow.lookAt(a.x,a.y+.6,a.z);
+  if(k>=1){scene.remove(j.arrow);j.arrow=null;j.a.dead=.01;go('fetch')}}
+ else if(j.s==='fetch'){const a=j.a.g.position;tx=a.x;tz=a.z;if(Math.hypot(tx-g.x,tz-g.z)<1.2||j.t>15){j.kind=j.a.kind;j.a=null;go('carry')}}
+ else{const d=c=>Math.hypot(c.x-b.x,c.z-b.z),barn=builds.filter(q=>q.type==='barn').sort((x,y)=>d(x)-d(y))[0],to=barn&&d(barn)<=60?barn:b;tx=to.x;tz=to.z+3.4;
+  if(Math.hypot(tx-g.x,tz-g.z)<1.2||j.t>90){res.food+=WILD[j.kind].food;go('seek')}}
+ p.atWork=true;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
+ hold(p,'bow',j.s!=='carry',a=>{p.g.add(a);const arc=part(a,new THREE.TorusGeometry(.45,.03,5,14,Math.PI),0x6b4526,.32,1.1,.28);arc.rotation.set(0,Math.PI/2,-Math.PI/2);part(a,box(.012,.9,.012),0xeeeeee,.32,1.1,.28)});
+ hold(p,'game',j.s==='carry',a=>{p.g.add(a);const m=part(a,new THREE.SphereGeometry(.26,9,7),0x8a6440,0,1.6,-.1);m.scale.set(1.9,.8,.9)});
+ return[tx,tz]}
+function disarm(p){if(p.hn?.arrow)scene.remove(p.hn.arrow);p.hn=null;if(p.bow)p.bow.visible=false;if(p.game)p.game.visible=false}
 const felledTrees=[];
 function updateForest(dt){for(const p of people){const j=p.lj;if(j&&j.fall){felledTrees.push(j.fall);j.fall=null}
   if(p.work?.type!=='lumber'){if(p.lj)p.lj=null;if(p.axe)p.axe.visible=false;if(p.logItem)p.logItem.visible=false}
   if(p.work?.type!=='quarry'){if(p.qm)p.qm=null;if(p.pick)p.pick.visible=false;if(p.cart)p.cart.visible=false}
-  if(p.hoe&&(p.work?.type!=='plot'||p.haul))p.hoe.visible=false}
+  if(p.hoe&&(p.work?.type!=='plot'||p.haul))p.hoe.visible=false;
+  if(p.work?.type!=='hunter'&&(p.hn||p.bow))disarm(p)}
  for(let n=felledTrees.length-1;n>=0;n--){const f=felledTrees[n];f.t+=dt;
   if(f.t<1.4)setTree(f.i,Math.min(1,f.t/1.2)**2*1.5,true);
   else if(!f.down){f.down=true;setTree(f.i,0,false);const [x,h,z,k]=trees[f.i];f.stump=new THREE.Group();f.stump.position.set(x,h,z);scene.add(f.stump);part(f.stump,new THREE.CylinderGeometry(.4*k,.46*k,.4,8),0x8a6238,0,.2,0)}
@@ -348,6 +442,11 @@ const TYPES={
   for(const z of[1,-.45]){part(g,box(4.2,.1,.6),light,0,.8,z);for(const x of[-1.8,1.8])part(g,box(.12,.7,.4),wood,x,.45,z);
    for(const x of[-1.5,-.5,.5,1.5]){part(g,new THREE.CylinderGeometry(.16,.12,.08,10),0xe8e0d0,x,.9,z+.1);part(g,new THREE.SphereGeometry(.09,8,6),0xd99a45,x+.25,.9,z-.1)}}
   for(const z of[1.65,.25])part(g,box(4.2,.1,.32),wood,0,.45,z);
+ }}, hunter:{n:'Домик охотника',w:20,st:0,job:'Охотник',make:g=>{
+  part(g,box(3.6,.16,3.2),0x6f5d40,0,.08,0);part(g,box(2.8,1.7,2.2),0x6d4c30,0,1,-.2);for(const y of[.45,.85,1.25,1.65])part(g,box(2.96,.1,2.36),0x523721,0,y,-.2);
+  part(g,box(.75,1.25,.08),0x2b1d14,0,.8,.97);for(const k of[-1,1]){const r=part(g,box(2,.18,2.9),0x3f5a34,k*.85,2.3,-.2);r.rotation.z=-k*.65}
+  for(const k of[-1,1])part(g,box(.09,.6,.09),0xe8dcc0,k*.25,2,1.06).rotation.z=-k*.6;
+  part(g,new THREE.CylinderGeometry(.5,.5,.1,14),0xd9b24a,1.9,1,1).rotation.x=Math.PI/2;part(g,new THREE.CylinderGeometry(.28,.28,.12,14),0xc8463c,1.9,1,1.02).rotation.x=Math.PI/2;part(g,box(.1,1,.1),0x5b3b27,1.9,.5,.92);
  }}, barn:{n:'Амбар',w:28,st:12,make:g=>{
   // Новый силуэт: высокий амбар с каменным основанием и выразительным фронтоном
   for(const z of[-2.18,2.18])for(let x=-2.45;x<=2.46;x+=.82){
@@ -706,7 +805,7 @@ function changeWorkers(b,d){const list=workersOf(b);
   if(d>0){if(list.length>=MAXW)return say('Здесь уже максимум: '+MAXW);const p=people.find(q=>!q.work);if(!p)return say('Свободных нет: уберите из другого здания или постройте дом');setWork(p,b)}
   else{if(!list.length)return;setWork(list[list.length-1],null)}
   b.want=workersOf(b).length;save();ui()}
-const ICONS={coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️'};
+const ICONS={hunter:'🏹',coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️'};
 function workerRow(box,b){const list=workersOf(b),n=builds.filter(q=>q.type===b.type).indexOf(b)+1,row=document.createElement('div');row.className='row';
   row.innerHTML=`<span><b>${ICONS[b.type]} ${TYPES[b.type].n} ${n}</b><small>${list.map(p=>p.name).join(', ')||'никого'}</small></span><button>−</button><b>${list.length}</b><button>+</button>`;
   const [minus,plus]=row.querySelectorAll('button');minus.onclick=()=>changeWorkers(b,-1);plus.onclick=()=>changeWorkers(b,1);box.appendChild(row)}
@@ -747,7 +846,7 @@ const reset=btn(menu,'↺ Заново',()=>{if(Date.now()>resetArmedUntil){rese
 function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,paths,warm:people.map(p=>p.warm?1:0),w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
 if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>b.want=data.b[i][4]??2);(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
-assign();ui();roads();
+assign();ui();roads();spawnWild();
 // камера
 const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
 function camUpdate(){look.x=THREE.MathUtils.clamp(look.x,-230,230);look.z=THREE.MathUtils.clamp(look.z,-230,230);look.y=Math.max(1,H(look.x,look.z));
@@ -813,6 +912,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    [tx,tz]=quarryman(p,wdt);
   }else if(p.work?.type==='plot'){
    [tx,tz]=farmer(p,wdt);
+  }else if(p.work?.type==='hunter'){
+   [tx,tz]=hunter(p,wdt);
   }else if(TEND[p.work?.type]){
    [tx,tz]=tender(p,wdt);
   }else if(target){
@@ -860,7 +961,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     const doorway=!!target&&Math.abs(x-target.x)<.72&&z>target.z+.25&&z<target.z+3.6;
     const farmWorkArea=(target?.type==='farm'||target?.type==='plot')&&Math.hypot(x-target.x,z-target.z)<6.2;
     if(!doorway&&!farmWorkArea&&p.work?.type!=='fisher'&&(h<1.6||Math.abs(h-oldH)>.65))return true;
-    const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10;
+    const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10||p.work?.type==='hunter';
     if(!skipColl)for(const b of builds){
      if(b===target||b===p.eat?.c||(p.eat&&b===p.work))continue;
      const rx=b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn')?3.15:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
@@ -868,7 +969,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
      if(rx<=0||rz<=0)continue;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
-    if(!doorway&&!farmWorkArea&&p.work?.type!=='lumber'&&p.work?.type!=='quarry')for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
+    if(!doorway&&!farmWorkArea&&p.work?.type!=='lumber'&&p.work?.type!=='quarry'&&p.work?.type!=='hunter')for(const tree of trees)if(Math.hypot(x-tree[0],z-tree[2])<.62*tree[3])return true;
     return false;
    };
    if(blocked(bx,bz)){
@@ -882,7 +983,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   }
   p.lastX=g.x;p.lastZ=g.z;
   g.y=H(g.x,g.z);
-  if(walking&&!p.haul&&!p.eat&&!['lumber','quarry','plot','coop','sheep','fisher'].includes(p.work?.type)&&p.phase==='outside'&&target?.type!=='plot'){
+  if(walking&&!p.haul&&!p.eat&&!['lumber','quarry','plot','coop','sheep','fisher','hunter'].includes(p.work?.type)&&p.phase==='outside'&&target?.type!=='plot'){
    const mv=Math.hypot(g.x-p.lx,g.z-p.lz);
    if(mv<0.02){p.stuck+=dt}else{p.stuck=0}
    if(p.stuck>2.5&&target){
@@ -913,6 +1014,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   if(p.eat?.sit&&p.eat.c.type!=='canteen'){r.armL.rotation.x=r.armR.rotation.x=-1.2;p.g.rotation.y=Math.PI}
   else if(p.eat?.sit){g.y-=.22;r.legL.rotation.x=r.legR.rotation.x=-1.45;r.armL.rotation.x=-.8;r.armR.rotation.x=-1.3+Math.sin(p.t*7)*.6;r.torso.rotation.x=.12;p.g.rotation.y=Math.PI}
   else if(p.haul){r.armL.rotation.x=r.armR.rotation.x=-1.1}
+  else if(p.hn?.s==='aim'||p.hn?.s==='shot'){r.armL.rotation.x=-1.5;r.armR.rotation.x=-1.25;r.torso.rotation.z=0}
+  else if(p.hn?.s==='carry'){r.armL.rotation.x=r.armR.rotation.x=-2.7}
   else if(p.rod&&p.rod.visible){r.armL.rotation.x=r.armR.rotation.x=-1}
   else if(p.lj?.s==='chop'){r.armL.rotation.x=r.armR.rotation.x=-1.4+Math.sin(p.t*7)*.9;r.torso.rotation.x=.15+Math.sin(p.t*7)*.15}
   else if(p.lj?.s==='saw'){r.armL.rotation.x=-.9+Math.sin(p.t*6)*.3;r.armR.rotation.x=-.9-Math.sin(p.t*6)*.3;r.torso.rotation.x=.18}
@@ -923,7 +1026,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  }
  // Show a cutaway view while residents/workers are inside: walls become translucent.
  for(const b of builds){const wall=b.g.userData.interiorWall;if(wall){const occupied=people.some(p=>p.currentTarget===b&&(p.phase==='entering'||p.phase==='inside'||p.phase==='leaving'));wall.material.transparent=occupied;wall.material.opacity=occupied?.24:1;wall.material.depthWrite=!occupied}}
- updateForest(dt);updateFields(dt);updateAnimals(now);
+ updateForest(dt);updateFields(dt);updateAnimals(now);updateWild(dt);riverU.time.value=now/1000;riverU.day.value=day;riverU.sky.value.copy(sky);riverU.fogColor.value.copy(scene.fog.color);riverU.fogNear.value=scene.fog.near??1e4;riverU.fogFar.value=scene.fog.far??2e4;
  // Пила крутится и бревно едет по столу только при пильщике
  for(const b of builds){const saw=b.g.userData.saw;if(!saw)continue;const q=people.find(p=>p.work===b&&p.lj?.s==='saw'),log=b.g.userData.log;log.visible=!!q;if(q){saw.rotation.z-=dt*9;log.position.x=-1+Math.min(1,q.lj.t/10)*1.3}}
  // Крылья крутятся, только пока мельник внутри и есть пшеница; из трубы пекарни идёт дым, пока пекут
