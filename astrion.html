@@ -1010,7 +1010,7 @@ function changeWorkers(b,d){const list=workersOf(b);
   if(d>0){if(list.length>=MAXW)return say('Здесь уже максимум: '+MAXW);const p=people.find(q=>!q.work);if(!p)return say('Свободных нет: уберите из другого здания или постройте дом');setWork(p,b)}
   else{if(!list.length)return;setWork(list[list.length-1],null)}
   b.want=workersOf(b).length;save();ui()}
-const ICONS={hunter:'🏹',coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️',well:'💧',forge:'🔥',apiary:'🐝',workshop:'🔨',tower:'🗼',cowpen:'🐄'};
+const ICONS={hunter:'🏹',coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️',well:'💧',forge:'🔥',apiary:'🐝',workshop:'🔨',tower:'🗼',cowpen:'🐄',dairy:'🥛'};
 function workerRow(box,b){const list=workersOf(b),n=builds.filter(q=>q.type===b.type).indexOf(b)+1,row=document.createElement('div');row.className='row';
   row.innerHTML=`<span><b>${ICONS[b.type]} ${TYPES[b.type].n} ${n}</b><small>${list.map(p=>p.name).join(', ')||'никого'}</small></span><button>−</button><b>${list.length}</b><button>+</button>`;
   const [minus,plus]=row.querySelectorAll('button');minus.onclick=()=>changeWorkers(b,-1);plus.onclick=()=>changeWorkers(b,1);box.appendChild(row)}
