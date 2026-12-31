@@ -136,6 +136,30 @@ function updateFields(dt){const o=new THREE.Object3D(),col=new THREE.Color();
    let size=b.stage==='sow'?(at<b.prog?.15:0):b.stage==='grow'?.15+.85*b.grow:(at<b.prog?0:1);
    o.position.set(-3.3+k*.47,.2+c.h*size/2,-2.72+row*1.5);o.scale.set(c.w*size,c.h*size,c.w*size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col)}
   m.visible=true;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,food:9}};
+function bank(b){const dir=Math.sign(river(b.x)-b.z)||1;let z=b.z;while(H(b.x,z)>1.05&&Math.abs(z-b.z)<30)z+=dir*.5;return[z,dir]}
+function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,workersOf(b).indexOf(p));if(!p.tn||p.tn.b!==b)p.tn={b,t:0};
+ let tx=b.x+Math.sin(p.t*.35+n*2)*1.7,tz=b.z+.6+Math.cos(p.t*.3+n)*.9,dir=1;
+ if(b.type==='fisher'){const [z,d]=bank(b);tx=b.x-1+n*1.6;tz=z;dir=d}
+ const there=Math.hypot(tx-g.x,tz-g.z)<1.4;
+ if(there){p.tn.t+=dt;if(b.type==='fisher')p.g.rotation.y=dir>0?0:Math.PI;if(p.tn.t>c.time){p.tn.t=0;res.food+=c.food;if(c.wool)res.wool=(res.wool||0)+c.wool;startHaul(p)}}
+ p.atWork=there;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
+ hold(p,'rod',b.type==='fisher'&&there,a=>{p.g.add(a);const r=part(a,box(.05,.05,3),0x8b6038,.25,1.6,1.6);r.rotation.x=-.3;part(a,box(.015,1.7,.015),0xe8eef2,.25,1.2,3.05);part(a,new THREE.SphereGeometry(.09,8,6),0xd9412e,.25,.35,3.05)});
+ return[tx,tz]}
+// тёплая одежда из шерсти: в ней ходят быстрее
+function dress(p){p.warm=true;const a=new THREE.Group();p.g.add(a);part(a,new THREE.TorusGeometry(.2,.08,6,12),0xc8463c,0,1.34,0).rotation.x=Math.PI/2;part(a,box(.14,.4,.07),0xc8463c,.1,1.12,.22)}
+// столовая: проголодавшийся работник идёт поесть и потом работает бодрее
+function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed||0)-dt);
+ if(p.eat&&!builds.includes(p.eat.c))p.eat=null;
+ if(p.eat||p.hunger<90||!p.work||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||res.food<1)return;
+ const d=c=>Math.hypot(c.x-p.g.position.x,c.z-p.g.position.z),c=builds.filter(b=>b.type==='canteen').sort((a,b)=>d(a)-d(b))[0];
+ if(c&&d(c)<80){let seat=0;while(people.some(q=>q.eat&&q.eat.c===c&&q.eat.seat===seat))seat++;if(seat<8)p.eat={c,seat,t:0,walk:0,sit:false}}}
+function eating(p,dt){const e=p.eat,g=p.g.position,tx=e.c.x-1.5+(e.seat%4),tz=e.c.z+(e.seat<4?1.65:.25);e.walk+=dt;
+ if(!e.sit&&e.walk>30){g.x=tx;g.z=tz}e.sit=e.sit||Math.hypot(tx-g.x,tz-g.z)<.35;
+ if(e.sit){e.t+=dt;if(e.t>7){res.food=Math.max(0,res.food-1);p.fed=60;p.hunger=0;p.eat=null}}
+ p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;return[tx,tz]}
+function updateAnimals(t){for(const b of builds)for(const a of b.g.userData.animals||[]){const s=t*.00025*a.speed+a.i*1.7,x=Math.sin(s)*1.8+Math.sin(s*2.3+a.i)*.4,z=.4+Math.cos(s*1.3+a.i)*1.3;
+  const dx=x-a.g.position.x,dz=z-a.g.position.z;if(dx*dx+dz*dz>1e-7)a.g.rotation.y=Math.atan2(dx,dz);a.g.position.set(x,.08,z)}}
 const felledTrees=[];
 function updateForest(dt){for(const p of people){const j=p.lj;if(j&&j.fall){felledTrees.push(j.fall);j.fall=null}
   if(p.work?.type!=='lumber'){if(p.lj)p.lj=null;if(p.axe)p.axe.visible=false;if(p.logItem)p.logItem.visible=false}
@@ -145,15 +169,19 @@ function updateForest(dt){for(const p of people){const j=p.lj;if(j&&j.fall){fell
   if(f.t<1.4)setTree(f.i,Math.min(1,f.t/1.2)**2*1.5,true);
   else if(!f.down){f.down=true;setTree(f.i,0,false);const [x,h,z,k]=trees[f.i];f.stump=new THREE.Group();f.stump.position.set(x,h,z);scene.add(f.stump);part(f.stump,new THREE.CylinderGeometry(.4*k,.46*k,.4,8),0x8a6238,0,.2,0)}
   else if(f.t>90){scene.remove(f.stump);setTree(f.i,0,true);felled.delete(f.i);felledTrees.splice(n,1)}}}
-const HAUL={plot:'barn',lumber:'warehouse',quarry:'warehouse',mill:'barn',bakery:'barn'};
+const HAUL={coop:'barn',sheep:'barn',fisher:'barn',plot:'barn',lumber:'warehouse',quarry:'warehouse',mill:'barn',bakery:'barn'};
 function startHaul(p){const from=p.work,want=HAUL[from.type];if(!want)return;
  const near=t=>builds.filter(b=>b.type===t).map(b=>[Math.hypot(b.x-from.x,b.z-from.z),b]).sort((a,b)=>a[0]-b[0])[0];
  const to=near(want)||near(want==='barn'?'warehouse':'barn');if(!to||to[0]>60)return;
  if(p.item)p.g.remove(p.item);p.item=new THREE.Group();p.g.add(p.item);
  if(from.type==='lumber')for(let i=0;i<3;i++)part(p.item,box(.24,.07,1.5),i%2?0xc99a5e:0xb88a52,.3,1.5+i*.08,0);
  else if(from.type==='quarry')part(p.item,new THREE.DodecahedronGeometry(.25),0x9a9da0,0,1.02,.42);
- else{const sack=part(p.item,new THREE.SphereGeometry(.27,10,8),from.type==='mill'?0xe8dfc8:from.type==='plot'?({potato:0x9a7748,carrot:0xe0802e}[from.crop]||0xd9b24a):0xc08a4a,0,1.08,.4);sack.scale.y=1.2}
+ else{const sack=part(p.item,new THREE.SphereGeometry(.27,10,8),from.type==='mill'?0xe8dfc8:from.type==='coop'?0xf6efd8:from.type==='sheep'?0xffffff:from.type==='fisher'?0x7fa9b8:from.type==='plot'?({potato:0x9a7748,carrot:0xe0802e}[from.crop]||0xd9b24a):0xc08a4a,0,1.08,.4);sack.scale.y=1.2}
  p.haul={to:to[1],t:0}}
+function yard(g){part(g,box(5.6,.1,4.6),0xa58a5a,0,.05,0);
+ for(const z of[-2.3,2.3])for(const y of[.4,.7])part(g,box(z>0?1.9:5.6,.08,.08),0x8a6038,z>0?-1.85:0,y,z),z>0&&part(g,box(1.9,.08,.08),0x8a6038,1.85,y,z);
+ for(const x of[-2.8,2.8])for(const y of[.4,.7])part(g,box(.08,.08,4.6),0x8a6038,x,y,0);
+ for(const x of[-2.8,-.9,.9,2.8])for(const z of[-2.3,2.3])part(g,box(.14,.95,.14),0x6b4a2c,x,.48,z)}
 const TYPES={
  house:{n:'Дом',w:30,st:0,make:g=>{
   // Каменный цоколь
@@ -285,7 +313,33 @@ const TYPES={
   part(g,box(1,.62,.08),wood,0,2.45,2.12);part(g,new THREE.SphereGeometry(.26,10,8),0xd99a45,0,2.45,2.18).scale.set(1.4,.75,.5);
   const door=new THREE.Group();door.name='astrion_door';door.position.set(-.5,.3,2.06);g.add(door);part(door,box(1,1.75,.12),0x6e4a2b,.5,.88,0);
   g.userData.smoke=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xe6e6e6,transparent:true,opacity:.4,depthWrite:false}));m.visible=false;g.add(m);return m});
-}}, barn:{n:'Амбар',w:28,st:12,make:g=>{
+}}, coop:{n:'Курятник',w:18,st:0,job:'Птичник',make:g=>{
+  yard(g);const hut=new THREE.Group();hut.position.set(-1.3,0,-1.3);g.add(hut);
+  part(hut,box(1.8,1.2,1.4),0xb98a55,0,.7,0);part(hut,box(.45,.55,.08),0x2b1d14,0,.4,.72);
+  for(const k of[-1,1]){const r=part(hut,box(1.15,.12,1.7),0x9a4f3c,k*.5,1.55,0);r.rotation.z=-k*.6}
+  g.userData.animals=[0,1,2,3,4].map(i=>{const a=new THREE.Group();g.add(a);const body=i%2?0xf2ede0:0xc0763a;
+   part(a,new THREE.SphereGeometry(.22,8,6),body,0,.3,0).scale.set(.9,.9,1.2);part(a,new THREE.SphereGeometry(.12,8,6),body,0,.52,.22);
+   part(a,box(.05,.1,.12),0xd9412e,0,.65,.22);part(a,box(.06,.05,.1),0xe8a62c,0,.5,.36);for(const x of[-.07,.07])part(a,box(.03,.16,.03),0xe8a62c,x,.08,0);return{g:a,i,speed:.8}});
+ }}, sheep:{n:'Овчарня',w:24,st:4,job:'Пастух',make:g=>{
+  yard(g);part(g,box(2,.3,.6),0x765034,1.4,.3,-1.6);part(g,box(1.8,.2,.45),0xd9b24a,1.4,.5,-1.6);
+  g.userData.animals=[0,1,2].map(i=>{const a=new THREE.Group();g.add(a);
+   part(a,new THREE.SphereGeometry(.48,10,8),0xf0ece2,0,.72,0).scale.set(.95,.9,1.3);part(a,box(.3,.32,.38),0x3b342c,0,.9,.72);
+   for(const x of[-.22,.22])for(const z of[-.3,.3])part(a,box(.11,.45,.11),0x3b342c,x,.22,z);return{g:a,i:i*2,speed:.45}});
+ }}, fisher:{n:'Хижина рыбака',w:22,st:0,job:'Рыбак',make:g=>{
+  part(g,box(3.4,.16,3),0x8b7a5c,0,.08,0);part(g,box(2.6,1.8,2.2),0x9b7047,0,1.05,0);part(g,box(.8,1.3,.08),0x4a2f1c,0,.8,1.13);
+  for(const k of[-1,1]){const r=part(g,box(1.9,.16,2.8),0x4f6b7a,k*.8,2.35,0);r.rotation.z=-k*.6}
+  for(const x of[-1.9,1.9])part(g,box(.12,1.6,.12),0x5b3b27,x,.8,1.2);part(g,box(3.9,.08,.08),0x5b3b27,0,1.55,1.2);
+  for(let i=0;i<5;i++)part(g,new THREE.ConeGeometry(.13,.55,6),0x9fc2cc,-1.4+i*.7,1.22,1.2).rotation.x=Math.PI;
+ }}, canteen:{n:'Столовая',w:34,st:8,make:g=>{
+  const wood=0x5b3b27,light=0xc99a5e;part(g,box(5.2,.14,5),0x9c8f76,0,.07,-.2);
+  const kitchen=new THREE.Group();kitchen.position.z=-2.1;kitchen.scale.setScalar(.65);g.add(kitchen);
+  for(const x of[-2.9,2.9])for(const z of[-1.6,1.6])part(kitchen,box(.3,3,.3),wood,x,1.5,z);part(kitchen,box(5.8,2.8,.2),0x8a6238,0,1.4,-1.7);
+  gableRoof(kitchen,3,3,[0x9a4f3c,0x87432f,0xa85c45],0x8a6238,wood);
+  part(g,new THREE.CylinderGeometry(.4,.3,.55,12),0x33363a,-1.2,.75,-1.9);part(g,new THREE.ConeGeometry(.3,.45,8),0xe8772c,-1.2,.35,-1.9);
+  for(const z of[1,-.45]){part(g,box(4.2,.1,.6),light,0,.8,z);for(const x of[-1.8,1.8])part(g,box(.12,.7,.4),wood,x,.45,z);
+   for(const x of[-1.5,-.5,.5,1.5]){part(g,new THREE.CylinderGeometry(.16,.12,.08,10),0xe8e0d0,x,.9,z+.1);part(g,new THREE.SphereGeometry(.09,8,6),0xd99a45,x+.25,.9,z-.1)}}
+  for(const z of[1.65,.25])part(g,box(4.2,.1,.32),wood,0,.45,z);
+ }}, barn:{n:'Амбар',w:28,st:12,make:g=>{
   // Новый силуэт: высокий амбар с каменным основанием и выразительным фронтоном
   for(const z of[-2.18,2.18])for(let x=-2.45;x<=2.46;x+=.82){
     part(g,box(.8,.42,.24),0x77766f,x,.22,z);
@@ -592,6 +646,7 @@ function addPerson(){
 }
 function spotError(type,x,z,self){const h=H(x,z);
  if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return 'Здесь нельзя: вода или крутой склон';
+ if(type==='fisher'&&Math.abs(z-river(x))>28)return 'Хижину рыбака ставьте у реки';
  if(builds.some(b=>b!==self&&Math.hypot(b.x-x,b.z-z)<(type==='plot'&&b.type==='plot'?7.8:9))||trees.some((t,i)=>!felled.has(i)&&Math.hypot(t[0]-x,t[2]-z)<4))return 'Место занято';
  if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return 'Лесопилке нужен лес рядом';
  if(paths.some(q=>segDist(x,z,q)<(type==='plot'?5:3)))return 'Здесь проходит дорожка: сначала уберите её';
@@ -625,7 +680,7 @@ function place(type,x,z,free,crop){const T=TYPES[type],h=H(x,z);
   }ui()}
 const MAXW=3;
 const workersOf=b=>people.filter(p=>p.work===b);
-function setWork(p,b){if(p.work===b)return;p.work=b;p.job=b?TYPES[b.type].job:'Без работы';p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.haul=null;if(p.item)p.item.visible=false;p.g.visible=true}
+function setWork(p,b){if(p.work===b)return;p.work=b;p.job=b?TYPES[b.type].job:'Без работы';p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.haul=null;p.eat=null;p.tn=null;if(p.item)p.item.visible=false;p.g.visible=true}
 function assign(){
   let i=0;people.forEach(p=>p.home=null);
   for(const b of builds.filter(b=>b.type==='house'))
@@ -642,7 +697,7 @@ function changeWorkers(b,d){const list=workersOf(b);
   if(d>0){if(list.length>=MAXW)return say('Здесь уже максимум: '+MAXW);const p=people.find(q=>!q.work);if(!p)return say('Свободных нет: уберите из другого здания или постройте дом');setWork(p,b)}
   else{if(!list.length)return;setWork(list[list.length-1],null)}
   b.want=workersOf(b).length;save();ui()}
-const ICONS={house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️'};
+const ICONS={coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️'};
 function workerRow(box,b){const list=workersOf(b),n=builds.filter(q=>q.type===b.type).indexOf(b)+1,row=document.createElement('div');row.className='row';
   row.innerHTML=`<span><b>${ICONS[b.type]} ${TYPES[b.type].n} ${n}</b><small>${list.map(p=>p.name).join(', ')||'никого'}</small></span><button>−</button><b>${list.length}</b><button>+</button>`;
   const [minus,plus]=row.querySelectorAll('button');minus.onclick=()=>changeWorkers(b,-1);plus.onclick=()=>changeWorkers(b,1);box.appendChild(row)}
@@ -667,7 +722,7 @@ function renderStaff(force){const open=staff.style.display!=='none';if(panelB&&!
 function showStaff(on,b=null){panelB=b;staff.style.display=on?'block':'none';$('info').style.display=on?'none':'block';if(on){const m=$('menu');if(m)m.style.display='none';renderStaff(true)}}
 const say=t=>{$('info').textContent=t};
 let resetArmedUntil=0;
-function ui(){if(typeof panelB!=='undefined'&&builds.length)queueMicrotask(()=>renderStaff());$('top').textContent=`🪵 ${res.wood|0}  🍎 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0} ⚙️Мука ${res.flour|0}  📦Склад ${(res.wood+res.stone)|0}/${builds.filter(b=>b.type==='warehouse').length*500||180}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
+function ui(){if(typeof panelB!=='undefined'&&builds.length)queueMicrotask(()=>renderStaff());$('top').textContent=`🪵 ${res.wood|0}  🍎 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0} ⚙️Мука ${res.flour|0} 🧶${res.wool|0}  📦Склад ${(res.wood+res.stone)|0}/${builds.filter(b=>b.type==='warehouse').length*500||180}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
 $('bar').innerHTML='';
 const menu=document.createElement('div');menu.className='p';menu.id='menu';menu.style.display='none';document.body.appendChild(menu);
 function btn(parent,html,fn){const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b}
@@ -680,9 +735,9 @@ btn($('bar'),'✖ Дорожка',()=>choose('erase','Коснитесь дор�
 const cancel=btn($('bar'),'Отмена',()=>choose(null,'Выберите здание, чтобы узнать, что там происходит'));cancel.className='on';cancel.style.display='none';
 for(const k in TYPES){const t=TYPES[k];btn(menu,`<b>${ICONS[k]||''} ${t.n}</b><small>🪵${t.w}${t.st?' 🪨'+t.st:''}</small>`,()=>choose(k,t.n+': коснитесь земли, чтобы построить'))}
 const reset=btn(menu,'↺ Заново',()=>{if(Date.now()>resetArmedUntil){resetArmedUntil=Date.now()+5000;reset.innerHTML='Стереть мир? Нажмите ещё раз';setTimeout(()=>reset.innerHTML='↺ Заново',5000);return}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()});
-function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,paths,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want])}))}catch(e){}}
+function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,paths,warm:people.map(p=>p.warm?1:0),w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>b.want=data.b[i][4]??2);(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>b.want=data.b[i][4]??2);(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
 assign();ui();roads();
 // камера
 const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
@@ -715,8 +770,9 @@ function sim(){ticks++;for(const p of people)if(p.work){const atIndoorWork=p.atW
  res.food=Math.max(0,res.food-people.length*.08);
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
- res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','flour'])res[c]=Math.min(res[c]||0,foodCap);
+ res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','flour','wool'])res[c]=Math.min(res[c]||0,foodCap);
  res.wood=Math.min(res.wood,materialCap);res.stone=Math.min(res.stone,materialCap);
+ if(res.wool>=5){const p=people.find(q=>!q.warm);if(p){res.wool-=5;dress(p);say(p.name+': новый тёплый шарф')}}
  if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
   if(res.food<=0&&people.length>1){const p=people.pop();scene.remove(p.g);say(p.name+' уходит из-за голода');assign()}
   else if(people.length<cap&&res.food>30){addPerson();assign();say('Прибыл новый поселенец')}save()}ui()}
@@ -730,15 +786,21 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let targetDoor=target?.g?.userData?.door||null;if(target&&!targetDoor){target.g.traverse(o=>{if(!targetDoor&&o.name==='astrion_door')targetDoor=o});if(targetDoor)target.g.userData.door=targetDoor}
   if(p.door!==targetDoor){p.door=targetDoor}
   let tx=g.x,tz=g.z,walking=false;
-  if(p.haul){
+  hunger(p,dt);const wdt=p.fed>0?dt*1.25:dt;
+  if(p.rod)p.rod.visible=false;
+  if(p.eat){
+   [tx,tz]=eating(p,dt);
+  }else if(p.haul){
    p.atWork=false;p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.haul.t+=dt;tx=p.haul.to.x;tz=p.haul.to.z+3.4;
    if(Math.hypot(tx-g.x,tz-g.z)<1.2||p.haul.t>30){p.item.visible=false;p.haul=null}
   }else if(p.work?.type==='lumber'){
-   [tx,tz]=lumberjack(p,dt);
+   [tx,tz]=lumberjack(p,wdt);
   }else if(p.work?.type==='quarry'){
-   [tx,tz]=quarryman(p,dt);
+   [tx,tz]=quarryman(p,wdt);
   }else if(p.work?.type==='plot'){
-   [tx,tz]=farmer(p,dt);
+   [tx,tz]=farmer(p,wdt);
+  }else if(TEND[p.work?.type]){
+   [tx,tz]=tender(p,wdt);
   }else if(target){
    p.atWork=!!(p.work===target&&!homeVisit&&p.inside&&p.phase==='inside'&&p.currentTarget===target);
    const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?1.08:(target.type==='warehouse'||target.type==='barn')?2.35:2.1;
@@ -777,16 +839,16 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   let dx=tx-g.x,dz=tz-g.z,l=Math.hypot(dx,dz);
   walking=l>.22&&(p.phase==='outside'||p.phase==='entering'||p.phase==='inside'||p.phase==='leaving');
   if(walking){
-   const step=Math.min(l,(paths.some(q=>segDist(g.x,g.z,q)<.9)?3.4:2.4)*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
+   const step=Math.min(l,(paths.some(q=>segDist(g.x,g.z,q)<.9)?3.4:2.4)*(p.fed>0?1.2:1)*(p.warm?1.1:1)*dt),nx=g.x+dx/l*step,nz=g.z+dz/l*step;
    let bx=nx,bz=nz;
    const blocked=(x,z)=>{
     const h=H(x,z),oldH=H(g.x,g.z);
     const doorway=!!target&&Math.abs(x-target.x)<.72&&z>target.z+.25&&z<target.z+3.6;
     const farmWorkArea=(target?.type==='farm'||target?.type==='plot')&&Math.hypot(x-target.x,z-target.z)<6.2;
-    if(!doorway&&!farmWorkArea&&(h<1.6||Math.abs(h-oldH)>.65))return true;
-    const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot';
+    if(!doorway&&!farmWorkArea&&p.work?.type!=='fisher'&&(h<1.6||Math.abs(h-oldH)>.65))return true;
+    const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10;
     if(!skipColl)for(const b of builds){
-     if(b===target)continue;
+     if(b===target||b===p.eat?.c||(p.eat&&b===p.work))continue;
      const rx=b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn')?3.15:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
      const rz=b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn')?2.55:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
      if(rx<=0||rz<=0)continue;
@@ -806,7 +868,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   }
   p.lastX=g.x;p.lastZ=g.z;
   g.y=H(g.x,g.z);
-  if(walking&&!p.haul&&!['lumber','quarry','plot'].includes(p.work?.type)&&p.phase==='outside'&&target?.type!=='plot'){
+  if(walking&&!p.haul&&!p.eat&&!['lumber','quarry','plot','coop','sheep','fisher'].includes(p.work?.type)&&p.phase==='outside'&&target?.type!=='plot'){
    const mv=Math.hypot(g.x-p.lx,g.z-p.lz);
    if(mv<0.02){p.stuck+=dt}else{p.stuck=0}
    if(p.stuck>2.5&&target){
@@ -834,7 +896,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    r.head.rotation.y=Math.sin(p.t*.8)*.045;
    r.head.rotation.x=Math.sin(p.t*1.2)*.018;
   }
-  if(p.haul){r.armL.rotation.x=r.armR.rotation.x=-1.1}
+  if(p.eat?.sit){g.y-=.22;r.legL.rotation.x=r.legR.rotation.x=-1.45;r.armL.rotation.x=-.8;r.armR.rotation.x=-1.3+Math.sin(p.t*7)*.6;r.torso.rotation.x=.12;p.g.rotation.y=Math.PI}
+  else if(p.haul){r.armL.rotation.x=r.armR.rotation.x=-1.1}
+  else if(p.rod&&p.rod.visible){r.armL.rotation.x=r.armR.rotation.x=-1}
   else if(p.lj?.s==='chop'){r.armL.rotation.x=r.armR.rotation.x=-1.4+Math.sin(p.t*7)*.9;r.torso.rotation.x=.15+Math.sin(p.t*7)*.15}
   else if(p.lj?.s==='saw'){r.armL.rotation.x=-.9+Math.sin(p.t*6)*.3;r.armR.rotation.x=-.9-Math.sin(p.t*6)*.3;r.torso.rotation.x=.18}
   else if(p.lj?.s==='bring'){r.armR.rotation.x=-2.6}
@@ -844,7 +908,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  }
  // Show a cutaway view while residents/workers are inside: walls become translucent.
  for(const b of builds){const wall=b.g.userData.interiorWall;if(wall){const occupied=people.some(p=>p.currentTarget===b&&(p.phase==='entering'||p.phase==='inside'||p.phase==='leaving'));wall.material.transparent=occupied;wall.material.opacity=occupied?.24:1;wall.material.depthWrite=!occupied}}
- updateForest(dt);updateFields(dt);
+ updateForest(dt);updateFields(dt);updateAnimals(now);
  // Пила крутится и бревно едет по столу только при пильщике
  for(const b of builds){const saw=b.g.userData.saw;if(!saw)continue;const q=people.find(p=>p.work===b&&p.lj?.s==='saw'),log=b.g.userData.log;log.visible=!!q;if(q){saw.rotation.z-=dt*9;log.position.x=-1+Math.min(1,q.lj.t/10)*1.3}}
  // Крылья крутятся, только пока мельник внутри и есть пшеница; из трубы пекарни идёт дым, пока пекут
