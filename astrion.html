@@ -8,7 +8,7 @@ canvas{display:block;touch-action:none}
 .p{position:fixed;background:#0d1830e6;border:1px solid #3d6bd6;border-radius:12px;padding:8px 10px}
 #top{top:8px;left:8px;right:8px}#info{bottom:76px;left:8px;right:8px;min-height:18px}
 #bar{bottom:8px;left:8px;right:8px;display:flex;gap:6px}#bar button{flex:1;min-width:0;min-height:44px;font-size:12px;padding-left:3px;padding-right:3px}
-#staff{bottom:76px;left:8px;right:8px;max-height:55vh;overflow-y:auto;z-index:2}.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff1f}.row span{flex:1;min-width:0}.row small{display:block;opacity:.75;font-size:12px}.row button{min-width:44px;min-height:44px}
+#staff{bottom:76px;left:8px;right:8px;max-height:55vh;overflow-y:auto;z-index:2}.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff1f}.row span{flex:1;min-width:0}.row small{display:block;opacity:.75;font-size:12px}.row button{min-width:44px;min-height:44px}.acts button{flex:1;font-size:13px}
 #menu{bottom:76px;left:8px;right:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:60vh;overflow-y:auto;z-index:2}#menu button{min-height:52px;font-size:14px}#menu small{display:block;opacity:.8;margin-top:2px}
 button{flex:0 0 auto;min-width:78px;background:#15284d;color:#e8eefc;border:1px solid #4f7fe8;border-radius:9px;padding:8px 2px;font-size:12px}
 button.on{background:#2f66e0}
@@ -590,12 +590,27 @@ function addPerson(){
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
  people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
 }
+function spotError(type,x,z,self){const h=H(x,z);
+ if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return 'Здесь нельзя: вода или крутой склон';
+ if(builds.some(b=>b!==self&&Math.hypot(b.x-x,b.z-z)<(type==='plot'&&b.type==='plot'?7.8:9))||trees.some((t,i)=>!felled.has(i)&&Math.hypot(t[0]-x,t[2]-z)<4))return 'Место занято';
+ if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return 'Лесопилке нужен лес рядом';
+ if(paths.some(q=>segDist(x,z,q)<(type==='plot'?5:3)))return 'Здесь проходит дорожка: сначала уберите её';
+ return null}
+let movingB=null,armedB=null,armedUntil=0;
+// перенос бесплатный: работники, культура и настройки остаются
+function moveTo(x,z){const b=movingB;if(!b||!builds.includes(b))return choose(null,'Нечего переносить');
+ const bad=spotError(b.type,x,z,b);if(bad)return say(bad);
+ const staffed=workersOf(b);for(const p of staffed)setWork(p,null);
+ b.x=x;b.z=z;b.g.position.set(x,H(x,z),z);for(const p of staffed)setWork(p,b);
+ for(const p of people){if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}if(p.home===b){p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}}
+ movingB=null;save();ui();choose(null,'Перенесено: '+TYPES[b.type].n)}
+const refund=b=>[Math.floor(TYPES[b.type].w/2),Math.floor((TYPES[b.type].st||0)/2)];
+function demolish(b){const i=builds.indexOf(b);if(i<0)return;const [w,st]=refund(b);
+ for(const p of people){if(p.work===b)setWork(p,null);if(p.home===b){p.home=null;p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}}
+ builds.splice(i,1);scene.remove(b.g);res.wood+=w;res.stone+=st;assign();save();ui();showStaff(false);say('Снесено: '+TYPES[b.type].n+' · вернулось 🪵'+w+(st?' 🪨'+st:''))}
 function place(type,x,z,free,crop){const T=TYPES[type],h=H(x,z);
  if(!free){if(res.wood<T.w)return say('Не хватает древесины: нужно '+T.w);if((T.st||0)>res.stone)return say('Не хватает камня: нужно '+T.st);
-  if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return say('Здесь нельзя: вода или крутой склон');
-  if(builds.some(b=>Math.hypot(b.x-x,b.z-z)<(type==='plot'&&b.type==='plot'?7.8:9))||trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<4))return say('Место занято');
-  if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return say('Лесопилке нужен лес рядом');
-  if(paths.some(q=>segDist(x,z,q)<(type==='plot'?5:3)))return say('Здесь проходит дорожка: сначала уберите её');
+  const bad=spotError(type,x,z);if(bad)return say(bad);
   res.wood-=T.w;res.stone-=T.st||0}
  const g=new THREE.Group();T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g,crop:crop||cropSel||'wheat',want:1};g.userData.b=b;g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){
    assign();
@@ -634,14 +649,20 @@ function workerRow(box,b){const list=workersOf(b),n=builds.filter(q=>q.type===b.
 let panelB=null,panelSig='';
 const staff=document.createElement('div');staff.className='p';staff.id='staff';staff.style.display='none';document.body.appendChild(staff);
 function renderStaff(force){const open=staff.style.display!=='none';if(panelB&&!builds.includes(panelB))panelB=null;if(!open)return;
-  const jobs=panelB?[panelB]:builds.filter(b=>TYPES[b.type].job),free=people.filter(p=>!p.work).length;
+  const jobs=(panelB?[panelB]:builds).filter(b=>TYPES[b.type].job),free=people.filter(p=>!p.work).length;
   const sig=[free,panelB?.stage,panelB?.crop,...jobs.map(b=>workersOf(b).map(p=>p.name).join())].join('|');
   if(!force&&sig===panelSig)return;panelSig=sig;const top=staff.scrollTop;staff.innerHTML='';
   const head=document.createElement('div');head.className='row';head.innerHTML=`<span><b>Свободных: ${free}</b><small>всего жителей: ${people.length}</small></span><button>✕</button>`;head.querySelector('button').onclick=()=>showStaff(false);staff.appendChild(head);
   for(const b of jobs){workerRow(staff,b);
     if(panelB&&b.type==='plot'){const line=document.createElement('div');line.className='row';line.innerHTML=`<span><small>Поле: ${STAGES[b.stage||'sow']}</small></span>`;
       for(const [k,label] of [['wheat','Пшеница'],['potato','Картофель'],['carrot','Морковь']]){const c=document.createElement('button');c.textContent=label;if((b.crop||'wheat')===k)c.className='on';c.onclick=()=>{b.crop=k;save();renderStaff(true)};line.appendChild(c)}staff.appendChild(line)}}
-  if(!jobs.length)staff.insertAdjacentHTML('beforeend','<div class="row"><small>Пока негде работать: постройте поле, лесопилку или мельницу</small></div>');
+  if(panelB){const b=panelB,[w,st]=refund(b);
+    if(!TYPES[b.type].job)staff.insertAdjacentHTML('beforeend',`<div class="row"><span><b>${ICONS[b.type]} ${TYPES[b.type].n}</b>${b.type==='house'?`<small>живут: ${people.filter(p=>p.home===b).map(p=>p.name).join(', ')||'никто'}</small>`:''}</span></div>`);
+    const line=document.createElement('div');line.className='row acts';staff.appendChild(line);
+    const mv=document.createElement('button');mv.textContent='🔄 Перенести';mv.onclick=()=>{movingB=b;choose('move','Коснитесь нового места. Перенос бесплатный')};line.appendChild(mv);
+    const del=document.createElement('button'),label='🗑 Снести (вернётся 🪵'+w+(st?' 🪨'+st:'')+')',armed=()=>armedB===b&&Date.now()<armedUntil;
+    del.textContent=armed()?'Точно снести? Нажмите ещё раз':label;del.onclick=()=>{if(armed()){armedB=null;return demolish(b)}armedB=b;armedUntil=Date.now()+5000;del.textContent='Точно снести? Нажмите ещё раз';setTimeout(()=>{if(del.isConnected)del.textContent=label},5000)};line.appendChild(del)}
+  if(!jobs.length&&!panelB)staff.insertAdjacentHTML('beforeend','<div class="row"><small>Пока негде работать: постройте поле, лесопилку или мельницу</small></div>');
   staff.scrollTop=top}
 function showStaff(on,b=null){panelB=b;staff.style.display=on?'block':'none';$('info').style.display=on?'none':'block';if(on){const m=$('menu');if(m)m.style.display='none';renderStaff(true)}}
 const say=t=>{$('info').textContent=t};
@@ -678,12 +699,12 @@ el.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.client
  p.x=e.clientX;p.y=e.clientY};
 el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10||ptr.size||e.button===2)return;
  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
- if(sel){const h=ray.intersectObject(ground)[0];if(h&&(sel==='road'||sel==='erase'))roadTap(h.point.x,h.point.z);else if(h)place(sel,h.point.x,h.point.z);return}
+ if(sel){const h=ray.intersectObject(ground)[0];if(h&&(sel==='road'||sel==='erase'))roadTap(h.point.x,h.point.z);else if(h&&sel==='move')moveTo(h.point.x,h.point.z);else if(h)place(sel,h.point.x,h.point.z);return}
  const h=ray.intersectObjects([...builds.map(b=>b.g),...people.map(p=>p.g)],true)[0];if(!h)return;
  let o=h.object;while(o.parent!==scene)o=o.parent;
  const p=people.find(p=>p.g===o);if(p)say(`${p.name}, ${p.age} лет · ${p.job} · ${p.home?'есть жильё':'без жилья'}`);else if(o.userData.b){
   const b=o.userData.b;
-  if(TYPES[b.type].job)showStaff(true,b);else{showStaff(false);say(TYPES[b.type].n+' · людей: '+people.filter(q=>q.home===b).length)}
+  showStaff(true,b)
  }};
 el.onpointercancel=e=>ptr.delete(e.pointerId);
 el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
