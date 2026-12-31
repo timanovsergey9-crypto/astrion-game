@@ -25,10 +25,13 @@ button{flex:0 0 auto;min-width:78px;background:#15284d;color:#e8eefc;border:1px 
 button.on{background:#2f66e0}
 button.speed.on{background:#3a8a5a}
 </style></head><body>
-<script>(()=>{let shown=false;const show=()=>{if(shown)return;shown=true;const e=document.createElement('div');e.style.cssText='position:fixed;z-index:99999;inset:12% 6%;padding:24px;background:#171d2b;color:#fff;border:2px solid #d88b45;border-radius:14px;font:16px/1.5 system-ui;display:flex;align-items:center;justify-content:center;text-align:center';e.textContent='Не удалось загрузить 3D-движок ASTRION. Проверьте подключение к интернету и обновите страницу.';document.body.appendChild(e)};addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.type==='module')show()},true);addEventListener('unhandledrejection',e=>{if(/three|module|import/i.test(String(e.reason)))show()});})();</script>
+<script>(()=>{let shown=false;const show=(why)=>{if(shown||document.querySelector('canvas'))return;shown=true;const e=document.createElement('div');e.id='astrion-load-error';e.style.cssText='position:fixed;z-index:99999;inset:12% 6%;padding:24px;background:#171d2b;color:#fff;border:2px solid #d88b45;border-radius:14px;font:16px/1.5 system-ui;display:flex;align-items:center;justify-content:center;text-align:center';e.textContent='Не удалось запустить ASTRION'+(why?': '+why:'')+'. Проверьте подключение к интернету и обновите страницу.';(document.body||document.documentElement).appendChild(e)};
+addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.tagName==='SCRIPT'){show('не загрузился игровой модуль');return}if(e instanceof ErrorEvent||e.message)show(String(e.message||'ошибка скрипта').slice(0,160))},true);
+addEventListener('unhandledrejection',e=>{show(String(e.reason&&e.reason.message||e.reason||'ошибка загрузки').slice(0,160))});
+setTimeout(()=>show('игра не запустилась'),12000);})();</script>
 <div class="p" id="top"></div><div class="p" id="info">Один палец — двигать, два — масштаб и поворот. Выберите здание и коснитесь земли.</div><div class="p" id="bar"></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from './vendor/three/three.module.js';
 const $=id=>document.getElementById(id),V=THREE.Vector3;
 const scene=new THREE.Scene(),sky=new THREE.Color(0x9fc3e6);scene.background=sky;scene.fog=new THREE.Fog(sky,200,620);
 const ghost=new THREE.Group();ghost.visible=false;scene.add(ghost);
@@ -1132,7 +1135,8 @@ else if(p.work.type==='forge'){if(atIndoorWork&&res.ore>=.5){res.ore-=.5;res.iro
 else if(p.work.type==='apiary'){if(atIndoorWork)res.honey=(res.honey||0)+.15}
 else if(p.work.type==='workshop'){if(atIndoorWork&&res.wood>=1){res.wood-=1;res.planks=(res.planks||0)+.6}}
 else if(p.work.type==='well'){if(atIndoorWork){res.food+=.15;for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<25)q.hunger=Math.max(0,(q.hunger||0)-.4)}}
-else if(p.work.type==='dairy'){if(atIndoorWork&&(res.milk||0)>=.35){res.milk-=.35;res.cheese=(res.cheese||0)+.22;res.butter=(res.butter||0)+.12;res.food+=.28}}\nelse if(p.work.type==='cowpen'){if(atIndoorWork)res.food+=.2}
+else if(p.work.type==='dairy'){if(atIndoorWork&&(res.milk||0)>=.35){res.milk-=.35;res.cheese=(res.cheese||0)+.22;res.butter=(res.butter||0)+.12;res.food+=.28}}
+else if(p.work.type==='cowpen'){if(atIndoorWork)res.food+=.2}
 else if(p.work.type==='tower'){if(atIndoorWork){for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<40)q.hunger=Math.max(0,(q.hunger||0)-.2)}}
 else if(p.work.type==='lumber'){}else if(atIndoorWork&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food+people.filter(p=>!p.work).length*.1);
