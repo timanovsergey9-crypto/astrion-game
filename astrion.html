@@ -655,17 +655,28 @@ const TYPES={
   part(g,box(2.35,.16,.55),wood,0,.78,2.12);
  }},
  well:{n:'Колодец',w:15,st:8,job:'Водонос',make:g=>{
-  // Каменное основание
-  part(g,new THREE.CylinderGeometry(1.6,1.8,.4,16),0x8a8075,0,.2,0);
-  part(g,new THREE.CylinderGeometry(1.35,1.4,1.4,14),0x6b5d4f,0,1.1,0);
-  // Деревянный каркас и крыша
-  part(g,box(.12,2.2,.12),0x5a4030,-1.1,2.2,0);
-  part(g,box(.12,2.2,.12),0x5a4030,1.1,2.2,0);
-  part(g,box(2.4,.12,.12),0x5a4030,0,3.2,0);
-  const roof=part(g,new THREE.ConeGeometry(1.8,.7,4),0x8b5a2b,0,3.6,0);roof.rotation.y=Math.PI/4;
-  // Ведро и верёвка
-  part(g,new THREE.CylinderGeometry(.25,.28,.4,8),0x6b4f3a,0,1.8,0);
-  const rope=part(g,new THREE.CylinderGeometry(.02,.02,1.2,6),0x8b6b4a,0,2.5,0);
+  part(g,new THREE.CylinderGeometry(1.72,1.86,.34,20),0x746e65,0,.17,0);
+  part(g,new THREE.CylinderGeometry(1.42,1.48,1.18,20),0x3e4544,0,.82,0);
+  part(g,new THREE.CylinderGeometry(1.18,1.2,.08,24),0x315e68,0,1.39,0);
+  for(let row=0;row<3;row++)for(let i=0;i<16;i++){
+   const a=i*Math.PI/8+(row%2)*Math.PI/16,r=1.53;
+   const stone=part(g,box(.56,.34,.22),[0x918b80,0x77766f,0xa19a8c][(i+row)%3],Math.sin(a)*r,.42+row*.34,Math.cos(a)*r);
+   stone.rotation.y=-a;
+  }
+  for(const x of[-1.28,1.28]){
+   part(g,box(.2,2.55,.2),0x493326,x,2.68,.05);
+   part(g,box(.28,.18,.28),0x795438,x,3.92,.05);
+  }
+  part(g,box(2.9,.2,.22),0x493326,0,3.92,.05);
+  const roofL=part(g,box(1.72,.16,2.05),0x70472e,-.76,4.42,0);roofL.rotation.z=-.42;
+  const roofR=part(g,box(1.72,.16,2.05),0x70472e,.76,4.42,0);roofR.rotation.z=.42;
+  for(let i=0;i<7;i++)part(g,box(.035,.035,2.08),0x9b7049,-1.38+i*.46,4.48,0);
+  const axle=part(g,new THREE.CylinderGeometry(.11,.11,2.15,12),0x9b7049,0,2.75,.05);axle.rotation.z=Math.PI/2;
+  for(const x of[-1.18,1.18])part(g,new THREE.CylinderGeometry(.16,.16,.12,12),0x3d2920,x,2.75,.05).rotation.z=Math.PI/2;
+  const handle=part(g,box(.12,.72,.12),0x5a3926,1.32,2.5,.05);handle.rotation.z=-.55;
+  const rope=part(g,new THREE.CylinderGeometry(.025,.025,1.18,8),0xb49a6c,0,2.03,.82);
+  part(g,new THREE.CylinderGeometry(.22,.17,.34,12,1,true),0x765034,0,1.38,.82);
+  part(g,new THREE.TorusGeometry(.19,.035,8,16),0xb38a5b,0,1.56,.82);
   g.userData.bucket=rope;
  }},
  forge:{n:'Кузница',w:40,st:20,job:'Кузнец',make:g=>{
@@ -676,44 +687,113 @@ const TYPES={
  }},
  apiary:{n:'Пасека',w:25,st:5,job:'Пасечник',make:g=>{
   for(let i=0;i<4;i++){
-    const x=-1.5+i*1.1;
-    part(g,box(1.1,1.5,.9),0xf0d070,x,.75,0);
-    part(g,box(1.2,.12,1.05),0x8b5a2b,x,1.55,0);
-    part(g,box(.9,.08,.7),0xe8c050,x,.4,0);
-    // вход
-    part(g,box(.2,.15,.05),0x5a4030,x,.3,.48);
+   const x=-1.72+(i%2)*2.05,z=Math.floor(i/2)*1.75-.85;
+   const body=[0xd9ad62,0xe2bd73,0xc9954f,0xe8c77d][i];
+   for(const dx of[-.34,.34])for(const dz of[-.27,.27])part(g,box(.09,.34,.09),0x65452d,x+dx,.18,z+dz);
+   part(g,box(.9,.16,.78),0x725033,x,.38,z);
+   part(g,box(.88,.52,.76),body,x,.72,z);
+   part(g,box(.9,.1,.79),0x9b6b3b,x,1.02,z);
+   part(g,box(.88,.48,.76),body,x,1.31,z);
+   part(g,box(1.02,.16,.9),0x6d452b,x,1.61,z);
+   part(g,box(1.08,.12,.94),0x8d5b31,x,1.75,z);
+   part(g,box(.28,.13,.035),0x49301f,x,.48,z+.405);
+   part(g,new THREE.CylinderGeometry(.055,.055,.025,12),0x241d18,x,.49,z+.43).rotation.x=Math.PI/2;
+   for(let band=0;band<3;band++)part(g,box(.92,.025,.025),0x9e7447,x,.55+band*.43,z+.395);
+   part(g,box(.34,.045,.22),0x8b5b32,x,.39,z+.53);
   }
-  // Пчёлы (анимируются отдельно)
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   const flower=part(g,new THREE.SphereGeometry(.12,8,6),[0xe9d8a0,0xd7a5bb,0xf2e5d1][i%3],Math.cos(a)*2.65,.18,Math.sin(a)*2.3);
+   flower.scale.set(1,.55,1);
+   part(g,new THREE.CylinderGeometry(.025,.035,.28,6),0x4c7138,Math.cos(a)*2.65,.08,Math.sin(a)*2.3);
+  }
   g.userData.bees=[];
-  for(let i=0;i<12;i++){
-    const bee=part(g,new THREE.SphereGeometry(.06,6,4),0xf0c000,0,1.5,0);
-    bee.userData.phase=i*.5;
-    g.userData.bees.push(bee);
+  for(let i=0;i<16;i++){
+   const bee=part(g,new THREE.SphereGeometry(.065,10,8),0xe9ad24,0,1.5,0);
+   bee.scale.set(1.35,.8,.8);bee.userData.phase=i*.39;
+   const wing=part(g,new THREE.SphereGeometry(.045,8,6),0xe8e5d4,0,1.56,.045);
+   wing.material=wing.material.clone();wing.material.transparent=true;wing.material.opacity=.72;
+   bee.userData.wing=wing;g.userData.bees.push(bee);
   }
  }},
  workshop:{n:'Мастерская',w:35,st:10,job:'Мастер',make:g=>{
-  part(g,box(4,2.4,3.2),0x8a6238,0,1.2,0);
-  part(g,box(3.5,.1,2.5),0x6b4f3a,0,2.5,0);
-  part(g,box(1.5,.8,1),0x5a4030,1.2,.4,1);
+  part(g,box(4.55,.34,3.72),0x77736a,0,.17,0);
+  part(g,box(4.25,2.38,3.42),0x9a7048,0,1.48,0);
+  part(g,box(4.42,.16,3.58),0x4f3828,0,2.72,0);
+  for(const x of[-2.02,2.02])for(const z of[-1.63,1.63]){
+   part(g,box(.16,2.55,.16),0x503322,x,1.48,z);
+   part(g,box(.2,.18,.2),0x9a7048,x,2.62,z);
+  }
+  for(let y of[.52,1.18,1.84,2.45]){
+   part(g,box(4.1,.07,.08),0x5a3a25,0,y,1.72);
+   part(g,box(.08,.07,3.2),0x5a3a25,2.13,y,0);
+   part(g,box(.08,.07,3.2),0x5a3a25,-2.13,y,0);
+  }
+  const roofA=part(g,box(2.5,.18,3.85),0x65402b,-1.08,3.23,0);roofA.rotation.z=-.48;
+  const roofB=part(g,box(2.5,.18,3.85),0x754a30,1.08,3.23,0);roofB.rotation.z=.48;
+  part(g,box(.18,.2,3.95),0x4c3021,0,3.82,0);
+  for(let i=0;i<9;i++){
+   const z=-1.72+i*.43;
+   const a=part(g,box(2.4,.045,.055),0x9a7049,-1.05,3.29,z);a.rotation.z=-.48;
+   const b=part(g,box(2.4,.045,.055),0x9a7049,1.05,3.29,z);b.rotation.z=.48;
+  }
+  part(g,box(1.25,1.72,.12),0x4c3020,.15,.98,1.78);
+  for(const x of[-.38,.15,.68])part(g,box(.035,1.65,.045),0x9b7148,x,.98,1.86);
+  part(g,box(.08,.08,.06),0xd6b36d,.62,.98,1.91);
+  for(const x of[-1.35,1.35]){
+   part(g,box(.58,.68,.1),0x3c3028,x,1.72,1.78);
+   part(g,box(.44,.52,.04),0x9dc6c8,x,1.72,1.85);
+   part(g,box(.06,.64,.06),0x573b28,x,1.72,1.9);
+   part(g,box(.54,.06,.06),0x573b28,x,1.72,1.9);
+  }
+  part(g,box(1.45,.12,1.45),0x6b452c,2.55,2.1,.85);
+  for(const x of[1.95,3.15])part(g,box(.1,1.8,.1),0x503322,x,1.05,1.42);
+  part(g,box(1.75,.16,.68),0x9b7049,1.35,.98,.15);
+  for(const x of[.65,2.05])part(g,box(.12,.92,.12),0x4c3021,x,.48,.15);
+  part(g,box(.34,.2,.24),0x45484a,.7,1.18,.15);
+  part(g,new THREE.CylinderGeometry(.36,.36,.12,20),0x5b6264,2.45,1.2,.2).rotation.z=Math.PI/2;
+  part(g,new THREE.CylinderGeometry(.23,.23,.08,16),0x292d30,2.45,1.2,.2).rotation.z=Math.PI/2;
+  part(g,box(.75,.1,.1),0x6d492e,-1.3,.55,-1.82);
+  for(let i=0;i<4;i++)part(g,box(.16,.42,.18),0x8b613d,-1.55+i*.2,.78,-1.82);
+  for(let i=0;i<5;i++){
+   const log=part(g,new THREE.CylinderGeometry(.12,.12,1.15,10),0x765034,-2.45,.28,-.85+i*.28);log.rotation.z=Math.PI/2;
+  }
+  part(g,box(.65,.62,.62),0x795235,2.55,.42,-1.15);
+  part(g,box(.7,.12,.68),0x4f3424,2.55,.78,-1.15);
+  part(g,box(.12,.72,.12),0x8a603e,-2.62,.75,1.15);
+  part(g,box(.52,.12,.12),0x8a603e,-2.38,1.05,1.15);
+  part(g,box(.13,.5,.13),0x4d5052,-2.38,1.35,1.15);
+  part(g,box(.48,.62,.48),0x77736a,-1.35,3.25,-.9);
+  part(g,box(.34,.62,.34),0x5a5149,-1.35,3.78,-.9);
  }},
  tower:{n:'Башня',w:50,st:30,job:'Страж',make:g=>{
-  // Основание
-  part(g,new THREE.CylinderGeometry(1.8,2.1,1,12),0x6b5d4f,0,.5,0);
-  // Основная башня
-  part(g,new THREE.CylinderGeometry(1.5,1.7,4.5,12),0x8a8075,0,3,0);
-  // Зубцы
-  for(let i=0;i<8;i++){
-    const a=i*Math.PI/4;
-    part(g,box(.35,.5,.25),0x6b5d4f,Math.sin(a)*1.6,5.4,Math.cos(a)*1.6);
+  part(g,new THREE.CylinderGeometry(1.98,2.18,.72,24),0x625e58,0,.36,0);
+  part(g,new THREE.CylinderGeometry(1.58,1.82,4.55,24),0x918b80,0,2.98,0);
+  for(let row=0;row<7;row++)for(let i=0;i<18;i++){
+   const a=i*Math.PI/9+(row%2)*Math.PI/18,r=1.67+row*.012;
+   const stone=part(g,box(.48,.38,.16),[0xaaa397,0x817d75,0x969187,0x716e68][(i+row)%4],Math.sin(a)*r,.86+row*.61,Math.cos(a)*r);
+   stone.rotation.y=-a;
   }
-  // Площадка
-  part(g,new THREE.CylinderGeometry(1.7,1.7,.25,12),0x5a4030,0,5.2,0);
-  // Флаг
-  part(g,box(.08,1.8,.08),0x4a3020,0,6.2,0);
-  const flag=part(g,box(.6,.4,.04),0xc04040,.35,6.5,0);
+  for(let y of[.82,5.12])part(g,new THREE.CylinderGeometry(1.7,1.7,.14,24),0x5d5a55,0,y,0);
+  part(g,new THREE.CylinderGeometry(1.82,1.82,.24,24),0x5b5146,0,5.28,0);
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;
+   const merlon=part(g,box(.42,.62,.34),0x77736c,Math.sin(a)*1.62,5.68,Math.cos(a)*1.62);
+   merlon.rotation.y=-a;
+  }
+  for(const y of[2.05,3.65]){
+   part(g,box(.2,.72,.08),0x34383a,0,y,1.72);
+   part(g,box(.07,.55,.04),0x4d4a43,0,y,1.78);
+  }
+  part(g,new THREE.BoxGeometry(.92,1.5,.16),0x493020,0,.86,1.78);
+  part(g,box(.72,1.28,.08),0x68442d,0,.83,1.88);
+  for(const x of[-.27,.27])part(g,box(.045,1.16,.035),0x9a774e,x,.83,1.94);
+  for(const y of[.35,1.25])part(g,box(.68,.045,.035),0x9a774e,0,y,1.94);
+  part(g,new THREE.SphereGeometry(.07,10,8),0xd3b36b,.24,.82,1.99);
+  part(g,box(.09,1.8,.09),0x4a3020,0,6.45,0);
+  const flag=part(g,box(.72,.46,.045),0xb83f3c,.38,6.9,0);
+  part(g,box(.72,.055,.055),0xe1b76e,.38,6.9,.035);
   g.userData.flag=flag;
-  // Дверь
-  part(g,box(.6,1.2,.1),0x5a4030,0,.7,1.6);
  }},
  cowpen:{n:'Коровник',w:30,st:8,job:'Пастух',make:g=>{
   part(g,box(5,2,4),0x8b6b4a,0,1,0);
