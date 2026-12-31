@@ -713,7 +713,7 @@ const TYPES={
    bee.scale.set(1.35,.8,.8);bee.userData.phase=i*.39;
    const wing=part(g,new THREE.SphereGeometry(.045,8,6),0xe8e5d4,0,1.56,.045);
    wing.material=wing.material.clone();wing.material.transparent=true;wing.material.opacity=.72;
-   bee.userData.wing=wing;g.userData.bees.push(bee);
+   bee.add(wing);wing.position.set(0,.08,.2);bee.userData.wing=wing;g.userData.bees.push(bee);
   }
  }},
  workshop:{n:'Мастерская',w:35,st:10,job:'Мастер',make:g=>{
