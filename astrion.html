@@ -12,8 +12,10 @@ button{flex:0 0 auto;min-width:78px;background:#15284d;color:#e8eefc;border:1px 
 button.on{background:#2f66e0}
 </style></head><body>
 <div class="p" id="top"></div><div class="p" id="info">Один палец — двигать, два — масштаб и поворот. Выберите здание и коснитесь земли.</div><div class="p" id="bar"></div>
+<script>setTimeout(()=>{if(!window.astrionReady)document.getElementById('info').textContent='Не удалось загрузить 3D-библиотеку. Проверьте интернет и обновите страницу.'},15000)</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+window.astrionReady=true;
 const $=id=>document.getElementById(id),V=THREE.Vector3;
 const scene=new THREE.Scene(),sky=new THREE.Color(0x9fc3e6);scene.background=sky;scene.fog=new THREE.Fog(sky,200,620);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,1,900);
@@ -51,6 +53,7 @@ function part(g,geo,color,x,y,z){
   return mesh;
 }
 const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+function gate(g,x,z,open){const leaf=new THREE.Group();leaf.position.set(x,0,z);g.add(leaf);(g.userData.gates||=[]).push({leaf,open});return leaf}
 function house(g,w,d,wall,roof){const shell=part(g,box(w,2.6,d),wall,0,1.3,0);shell.material=shell.material.clone();g.userData.interiorWall=shell;const r=part(g,new THREE.CylinderGeometry(d*.66,d*.66,w+.6,3),roof,0,3.25,0);r.rotation.z=Math.PI/2;r.rotation.x=-Math.PI/2;r.scale.z=.7;const hinge=new THREE.Group();hinge.name='astrion_door';hinge.position.set(-.45,.05,d/2+.08);g.add(hinge);part(hinge,box(.9,1.6,.15),0x4a2f1c,.45,.75,0);hinge.userData.closed=0;hinge.userData.open=-1.18;for(const sx of[-1,1])part(g,box(.7,.7,.15),0xffd98a,sx*w*.3,1.6,d/2)}
 const TYPES={
  house:{n:'Дом',w:30,st:0,make:g=>house(g,4,3.2,0xc9ae86,0x8a3f2c)},
@@ -158,17 +161,16 @@ const TYPES={
   // Большие двустворчатые ворота: доски, диагональные раскосы, железные петли
   part(g,box(2.55,2.12,.2),0x38271e,0,1.2,2.2);
   for(const x of[-.57,.57]){
-    part(g,box(1.08,1.94,.13),0x694329,x,1.12,2.31);
-    for(let k=0;k<6;k++)part(g,box(.13,1.82,.045),k%2?0x9b6b40:0x80502e,x-.45+k*.18,1.12,2.4);
-    for(const y of[.32,1.1,1.9])part(g,box(1.08,.12,.1),0x3e291e,x,y,2.45);
-    const brace=part(g,box(1.35,.1,.08),0x4a3020,x,1.12,2.47);brace.rotation.z=x<0?-.58:.58;
+    const leaf=gate(g,x<0?-1.11:1.11,2.31,x<0?-1.4:1.4);
+    part(leaf,box(1.08,1.94,.13),0x694329,x-leaf.position.x,1.12,0);
+    for(let k=0;k<6;k++)part(leaf,box(.13,1.82,.045),k%2?0x9b6b40:0x80502e,x-.45+k*.18-leaf.position.x,1.12,2.4-2.31);
+    for(const y of[.32,1.1,1.9])part(leaf,box(1.08,.12,.1),0x3e291e,x-leaf.position.x,y,2.45-2.31);
+    const brace=part(leaf,box(1.35,.1,.08),0x4a3020,x-leaf.position.x,1.12,2.47-2.31);brace.rotation.z=x<0?-.58:.58;
     for(const side of[-1,1]){
-      part(g,box(.07,.46,.08),0x55504a,x+side*.46,1.12,2.51);
-      part(g,new THREE.SphereGeometry(.065,10,8),0xc0a36f,x+side*.46,1.12,2.56);
+      part(leaf,box(.07,.46,.08),0x55504a,x+side*.46-leaf.position.x,1.12,2.51-2.31);
+      part(leaf,new THREE.SphereGeometry(.065,10,8),0xc0a36f,x+side*.46-leaf.position.x,1.12,2.56-2.31);
     }
   }
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.18,.08,2.22);g.add(door);
-  part(door,box(.12,1.78,.1),0x5c3a25,0,.89,0);
   // Каменные угловые блоки и ступени
   for(const x of[-2.58,2.58])for(let y=.62;y<=2.45;y+=.62)
     part(g,box(.24,.18,.14),0x969187,x,y,2.29);
@@ -256,8 +258,7 @@ const TYPES={
   part(g,box(6.2,.22,.28),wood,0,4.38,0);
   for(const z of[-2.25,2.25]){part(g,box(5.15,.14,.15),wood,0,2.9,z);for(const side of[-1,1]){const beam=part(g,box(2.45,.14,.15),wood,side*1.12,3.55,z);beam.rotation.z=side*.55;}part(g,box(.15,1.15,.15),wood,0,3.42,z);}
   part(g,box(2.65,2.18,.16),0x38271e,0,1.27,2.27);
-  for(const x of[-.62,.62]){part(g,box(1.22,2.02,.12),plank,x,1.25,2.38);for(let k=0;k<6;k++)part(g,box(.13,1.88,.045),k%2?plankLight:0x70472d,x-.48+k*.19,1.25,2.45);for(const y of[.42,1.25,2.08])part(g,box(1.18,.12,.08),wood,x,y,2.49);const brace=part(g,box(1.38,.1,.08),wood,x,1.25,2.5);brace.rotation.z=x<0?-.55:.55;for(const side of[-1,1])part(g,box(.07,.42,.07),0x5c5144,x+side*.48,1.25,2.54);}
-  const door=new THREE.Group();door.name='astrion_door';door.position.set(-1.22,.08,2.28);g.add(door);part(door,box(.12,1.82,.12),wood,0,.91,0);door.userData.closed=0;door.userData.open=-1.12;
+  for(const x of[-.62,.62]){const leaf=gate(g,x<0?-1.23:1.23,2.38,x<0?-1.4:1.4),lx=x-leaf.position.x;part(leaf,box(1.22,2.02,.12),plank,lx,1.25,0);for(let k=0;k<6;k++)part(leaf,box(.13,1.88,.045),k%2?plankLight:0x70472d,lx-.48+k*.19,1.25,.07);for(const y of[.42,1.25,2.08])part(leaf,box(1.18,.12,.08),wood,lx,y,.11);const brace=part(leaf,box(1.38,.1,.08),wood,lx,1.25,.12);brace.rotation.z=x<0?-.55:.55;for(const side of[-1,1])part(leaf,box(.07,.42,.07),0x5c5144,lx+side*.48,1.25,.16);}
   for(let row=0;row<2;row++)for(let i=0;i<3;i++){const x=-1.65+i*1.65,z=-1.35;part(g,box(1.12,.78,.82),row?0x765034:0x9a754c,x,.48+row*.82,z);for(const dx of[-.38,.38])part(g,box(.055,.72,.86),plankLight,x+dx,.48+row*.82,z);part(g,box(1.12,.08,.9),wood,x,.87+row*.82,z);part(g,box(1,.07,.07),plankLight,x,.58+row*.82,z+.44);}
   for(const x of[-2.05,2.05]){part(g,new THREE.CylinderGeometry(.34,.3,.85,12),0x805536,x,.58,-1.35);for(const y of[.28,.58,.88])part(g,new THREE.CylinderGeometry(.355,.315,.045,12),0x493020,x,y,-1.35);part(g,new THREE.CylinderGeometry(.27,.27,.045,12),0x9b754c,x,1.03,-1.35);}
   part(g,box(2.95,.18,.62),stone,0,.12,2.62);
@@ -428,10 +429,10 @@ function assign(){
   }
 }
 const say=t=>{$('info').textContent=t};
-function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🌾 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0} ⚙️Мука ${res.flour|0}  🪨Склад ${res.stone|0}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
+function ui(){$('top').textContent=`🪵 ${res.wood|0}  🪨 ${res.stone|0}  🍞 ${res.food|0}  🌾Пш ${res.wheat|0} 🥔 ${res.potato|0} 🥕 ${res.carrot|0} ⚙️Мука ${res.flour|0}  📦 до ${builds.filter(b=>b.type==='warehouse').length*500||180}  👥 ${people.length}/${builds.filter(b=>b.type==='house').length*4}  🕒 ${String(clock*24|0).padStart(2,'0')}:00`}
 for(const k in TYPES){const b=document.createElement('button');b.textContent=TYPES[k].n+' 🪵'+TYPES[k].w+(TYPES[k].st?' 🪨'+TYPES[k].st:'');b.onclick=()=>{sel=sel===k?null:k;[...$('bar').children].forEach(c=>c.classList.remove('on'));if(sel)b.classList.add('on');if(k==='plot')say('Выберите участок для постройки. Текущая культура: '+cropSel)};$('bar').appendChild(b)}
 for(const [key,label] of [['wheat','Пшеница'],['potato','Картофель'],['carrot','Морковь']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{cropSel=key;say('Выбрана культура: '+label)};$('bar').appendChild(b)}
-const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
+const reset=document.createElement('button');reset.textContent='Заново';let armed=false;reset.onclick=()=>{if(!armed){armed=true;setTimeout(()=>armed=false,4000);return say('Нажмите «Заново» ещё раз, чтобы стереть мир')}removeEventListener('pagehide',save);res=null;localStorage.removeItem('astrion-v1');location.reload()};$('bar').appendChild(reset);
 function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,off:people.flatMap((p,i)=>p.off?[i]:[]),b:builds.map(b=>[b.type,b.x,b.z,b.crop])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
 if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,...data.res};clock=data.clock;data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();for(const i of data.off||[])if(people[i])people[i].off=true}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
@@ -484,7 +485,7 @@ el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>zoom(e.deltaY>0?1.1:.9);
 const keys={};onkeydown=e=>keys[e.code]=true;onkeyup=e=>keys[e.code]=false;
 // симуляция: фиксированный шаг 1 с
 let acc=0,ticks=0,last=performance.now();
-function sim(){ticks++;for(const p of people)if(p.work){if(p.work.type==='plot'){const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(p.work.type==='mill'){if(p.inside&&p.currentTarget===p.work&&res.wheat>=.25){res.wheat-=.25;res.flour+=.4;res.food+=.12}}else if(p.inside&&p.currentTarget===p.work&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
+function sim(){ticks++;for(const p of people)if(p.work){if(p.work.type==='plot'){if(Math.hypot(p.g.position.x-p.work.x,p.g.position.z-p.work.z)>4)continue;const c=p.work.crop||'wheat',yieldRate=c==='potato'?.42:c==='carrot'?.34:.55;res[c]=(res[c]||0)+yieldRate/2;res.food+=yieldRate/3}else if(p.work.type==='mill'){if(p.inside&&p.currentTarget===p.work&&res.wheat>=.25){res.wheat-=.25;res.flour+=.4;res.food+=.12}}else if(p.inside&&p.currentTarget===p.work&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food-people.length*.08);
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
@@ -509,7 +510,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
    tx=target.x+((slot%3)-1)*1.8;tz=target.z+(Math.floor(slot/3)-1)*1.8;
   }else if(target){
    const depth=target.type==='house'?1.68:target.type==='lumber'?1.58:target.type==='quarry'?3.2:2.1;
-   const doorZ=target.z+depth,lane=0;
+   const doorZ=target.z+depth,lane=target.g.userData.doorDx||0;
    if(p.phase==='outside'){
     tx=target.x+lane;tz=doorZ+1.15;
     if(Math.hypot(tx-g.x,tz-g.z)<.85){p.phase='entering';p.currentTarget=target;p.taskTimer=0;if(targetDoor)targetDoor.userData.wantOpen=true}
@@ -554,8 +555,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
     const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot';
     if(!skipColl)for(const b of builds){
      if(b===target)continue;
-     const rx=b.type==='house'?2.4:b.type==='lumber'?3.9:b.type==='farm'?0:3.3;
-     const rz=b.type==='house'?1.9:b.type==='lumber'?1.8:b.type==='farm'?0:1.5;
+     const half=b.g.userData.half,field=b.type==='plot'||b.type==='farm',store=b.type==='barn'||b.type==='warehouse';
+     const rx=half?half.x:field?0:store?3:b.type==='house'?2.4:b.type==='lumber'?3.9:3.3;
+     const rz=half?half.z:field?0:store?2.4:b.type==='house'?1.9:b.type==='lumber'?1.8:1.5;
      if(rx<=0||rz<=0)continue;
      if(Math.abs(x-b.x)<rx&&Math.abs(z-b.z)<rz)return true;
     }
@@ -605,6 +607,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  // Show a cutaway view while residents/workers are inside: walls become translucent.
  for(const b of builds){const wall=b.g.userData.interiorWall;if(wall){const occupied=people.some(p=>p.currentTarget===b&&(p.phase==='entering'||p.phase==='inside'||p.phase==='leaving'));wall.material.transparent=occupied;wall.material.opacity=occupied?.24:1;wall.material.depthWrite=!occupied}}
  // Windmill sails rotate together around their shared axle.\n for(const b of builds){const rotor=b.g.userData.millRotor;if(rotor)rotor.rotation.z=(rotor.rotation.z+dt*.48)%(Math.PI*2)}\n // Door leaves ease smoothly toward open/closed angles.
+ for(const b of builds){const gs=b.g.userData.gates;if(gs){const near=people.some(p=>Math.hypot(p.g.position.x-b.x,p.g.position.z-b.z-3)<4);for(const q of gs)q.leaf.rotation.y+=((near?q.open:0)-q.leaf.rotation.y)*Math.min(1,dt*5)}}
  for(const b of builds){const d=b.g.userData.door;if(d){const want=d.userData.wantOpen?d.userData.open:d.userData.closed;d.rotation.y+=(want-d.rotation.y)*Math.min(1,dt*5)}}
 
  camUpdate();R.render(scene,cam)}
