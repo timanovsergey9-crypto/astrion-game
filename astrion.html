@@ -40,7 +40,7 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat({color:0x2b6f9
 let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const trees=[];
 while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&h<18&&Math.hypot(x,z)>40&&Math.sin(x*.045)+Math.cos(z*.05)>.1)trees.push([x,h,z,.7+rnd()*.8])}
 const treeParts=[],felled=new Set();
-function forest(geo,color,y){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;treeParts.push({m,y});scene.add(m)}
+function forest(geo,color,y){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.frustumCulled=false;m.castShadow=true;treeParts.push({m,y});scene.add(m)}
 // Детализированные ели: корневая шейка, фактурный ствол и несколько ярусов хвои
 forest(new THREE.CylinderGeometry(.38,.62,.72,8),0x59402a,.36);forest(new THREE.CylinderGeometry(.22,.38,2.55,9),0x67472d,1.48);forest(new THREE.ConeGeometry(2.05,3.25,10),0x244d2b,2.55);forest(new THREE.ConeGeometry(1.78,2.9,10),0x2d6033,3.75);forest(new THREE.ConeGeometry(1.48,2.65,10),0x36713a,4.9);forest(new THREE.ConeGeometry(1.15,2.35,9),0x3d7b40,5.95);forest(new THREE.ConeGeometry(.78,1.85,9),0x478746,6.85);
 const matCache=new Map();
