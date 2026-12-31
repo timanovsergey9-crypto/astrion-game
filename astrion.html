@@ -39,10 +39,16 @@ const ground=new THREE.Mesh(tg,mat({vertexColors:true}));ground.receiveShadow=tr
 const water=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat({color:0x2b6f9e,transparent:true,opacity:.85,roughness:.15,metalness:.3}));water.rotation.x=-Math.PI/2;water.position.y=.6;scene.add(water);
 // леса (временные модели)
 let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const trees=[];
-while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&h<18&&Math.hypot(x,z)>40&&Math.sin(x*.045)+Math.cos(z*.05)>.1)trees.push([x,h,z,.7+rnd()*.8])}
+while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&h<18&&Math.hypot(x,z)>40&&Math.sin(x*.045)+Math.cos(z*.05)>.1){const q=rnd();trees.push([x,h,z,.7+rnd()*.8,q<.48?'fir':q<.75?'oak':'birch'])}}
 const treeParts=[],felled=new Set();
-function forest(geo,color,y){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;treeParts.push({m,y});scene.add(m)}
-forest(new THREE.CylinderGeometry(.25,.4,2,6),0x5d4027,1);forest(new THREE.ConeGeometry(1.8,3.4,8),0x2f5a32,3);forest(new THREE.ConeGeometry(1.3,2.8,8),0x3b6b3a,4.6);
+function forest(geo,color,y,kind='fir'){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();m.kind=kind;trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(trees[i][4]===kind?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.frustumCulled=true;m.castShadow=false;m.receiveShadow=false;treeParts.push({m,y});scene.add(m)}
+// Детализированные ели: корневая шейка, фактурный ствол и несколько ярусов хвои
+// Ели — высокие ярусные кроны
+forest(new THREE.CylinderGeometry(.38,.62,.72,8),0x59402a,.36,'fir');forest(new THREE.CylinderGeometry(.22,.38,2.55,9),0x67472d,1.48,'fir');forest(new THREE.ConeGeometry(2.05,3.25,10),0x244d2b,2.55,'fir');forest(new THREE.ConeGeometry(1.78,2.9,10),0x2d6033,3.75,'fir');forest(new THREE.ConeGeometry(1.48,2.65,10),0x36713a,4.9,'fir');forest(new THREE.ConeGeometry(1.15,2.35,9),0x3d7b40,5.95,'fir');forest(new THREE.ConeGeometry(.78,1.85,9),0x478746,6.85,'fir');
+// Дубы — широкая округлая крона из нескольких живых ярусов
+forest(new THREE.CylinderGeometry(.42,.58,2.7,9),0x65452b,1.35,'oak');forest(new THREE.SphereGeometry(2.05,9,7),0x315d32,3.25,'oak');forest(new THREE.SphereGeometry(1.72,9,7),0x3d7138,4.45,'oak');forest(new THREE.SphereGeometry(1.28,8,7),0x4a8040,5.25,'oak');
+// Берёзы — светлый ствол с тёмными отметинами и лёгкая округлая крона
+forest(new THREE.CylinderGeometry(.24,.34,4.7,8),0xe2dfc9,2.35,'birch');forest(new THREE.CylinderGeometry(.255,.255,.22,8),0x3b342c,1.15,'birch');forest(new THREE.CylinderGeometry(.245,.245,.18,8),0x3b342c,2.05,'birch');forest(new THREE.CylinderGeometry(.235,.235,.16,8),0x3b342c,3.0,'birch');forest(new THREE.SphereGeometry(1.35,9,7),0x527c43,4.45,'birch');forest(new THREE.SphereGeometry(1.05,8,7),0x638d4c,5.25,'birch');
 const matCache=new Map();
 function part(g,geo,color,x,y,z){
   let m=matCache.get(color);
@@ -83,7 +89,7 @@ function roadTap(x,z){if(sel==='erase'){const i=paths.findIndex(q=>segDist(x,z,q
  const q=[...roadStart,x,z],len=Math.hypot(x-roadStart[0],z-roadStart[1]);if(len>45)return say('Слишком длинно: ставьте участками покороче');
  const bad=crosses(q);if(bad)return say('Нельзя вести через '+bad+'. Обойдите в два касания');
  paths.push(q);roadStart=[x,z];roads();save();say('Готово. Касайтесь дальше или нажмите «Дорожка», чтобы закончить')}
-function setTree(i,angle,show){const [x,h,z,k]=trees[i],o=new THREE.Object3D(),axis=new V(0,0,1);for(const {m,y} of treeParts){o.position.set(0,y*k,0).applyAxisAngle(axis,angle);o.position.x+=x;o.position.y+=h;o.position.z+=z;o.rotation.set(0,0,angle);o.scale.setScalar(show?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.instanceMatrix.needsUpdate=true}}
+function setTree(i,angle,show){const [x,h,z,k]=trees[i],o=new THREE.Object3D(),axis=new V(0,0,1);for(const {m,y} of treeParts){o.position.set(0,y*k,0).applyAxisAngle(axis,angle);o.position.x+=x;o.position.y+=h;o.position.z+=z;o.rotation.set(0,0,angle);o.scale.setScalar(show&&(!m.kind||m.kind===trees[i][4])?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.instanceMatrix.needsUpdate=true}}
 function pickTree(b){let best=-1,len=70;trees.forEach((t,i)=>{if(felled.has(i)||t[1]<2.2||people.some(q=>q.lj&&q.lj.tree===i))return;const l=Math.hypot(t[0]-b.x,t[2]-b.z);if(l<len){len=l;best=i}});return best}
 function hold(p,key,on,make){if(!p[key]){if(!on)return;p[key]=new THREE.Group();make(p[key])}p[key].visible=on}
 // лесоруб: идёт к дереву → рубит → несёт бревно → пилит → уносит доски
