@@ -55,7 +55,7 @@ const hemi=new THREE.HemisphereLight(0xd4e8ff,0x6b7c4e,2.4);
 const amb=new THREE.AmbientLight(0x9aa8b8,0.45);
 const sun=new THREE.DirectionalLight(0xffe8c0,1.8);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048);
 sun.shadow.bias=-0.0004;
 sun.shadow.normalBias=0.025;
 Object.assign(sun.shadow.camera,{left:-120,right:120,top:120,bottom:-120,far:600});
@@ -81,14 +81,14 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat({color:0x2b6f9
 let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const trees=[];
 while(trees.length<1800){const x=rnd()*480-240,z=rnd()*480-240,h=H(x,z);if(h>2&&h<18&&Math.hypot(x,z)>40&&Math.sin(x*.045)+Math.cos(z*.05)>.1){const q=rnd();trees.push([x,h,z,.7+rnd()*.8,q<.48?'fir':q<.75?'oak':'birch'])}}
 const treeParts=[],felled=new Set();
-function forest(geo,color,y,kind='fir'){const m=new THREE.InstancedMesh(geo,mat({color}),trees.length),o=new THREE.Object3D();m.kind=kind;trees.forEach(([x,h,z,k],i)=>{o.position.set(x,h+y*k,z);o.scale.setScalar(trees[i][4]===kind?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.frustumCulled=true;m.castShadow=false;m.receiveShadow=false;treeParts.push({m,y});scene.add(m)}
+function forest(geo,color,y,kind='fir'){const ids=[];trees.forEach((t,i)=>{if(t[4]===kind)ids.push(i)});const m=new THREE.InstancedMesh(geo,mat({color}),ids.length),o=new THREE.Object3D();m.kind=kind;ids.forEach((id,i)=>{const [x,h,z,k]=trees[id];o.position.set(x,h+y*k,z);o.scale.setScalar(k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.frustumCulled=true;m.castShadow=false;m.receiveShadow=false;treeParts.push({m,y,at:new Map(ids.map((id,i)=>[id,i]))});scene.add(m)}
 // Детализированные ели: корневая шейка, фактурный ствол и несколько ярусов хвои
 // Ели — высокие ярусные кроны
-forest(new THREE.CylinderGeometry(.38,.62,.72,8),0x59402a,.36,'fir');forest(new THREE.CylinderGeometry(.22,.38,2.55,9),0x67472d,1.48,'fir');forest(new THREE.ConeGeometry(2.05,3.25,10),0x244d2b,2.55,'fir');forest(new THREE.ConeGeometry(1.78,2.9,10),0x2d6033,3.75,'fir');forest(new THREE.ConeGeometry(1.48,2.65,10),0x36713a,4.9,'fir');forest(new THREE.ConeGeometry(1.15,2.35,9),0x3d7b40,5.95,'fir');forest(new THREE.ConeGeometry(.78,1.85,9),0x478746,6.85,'fir');
+forest(new THREE.CylinderGeometry(.38,.62,.72,6,1,true),0x59402a,.36,'fir');forest(new THREE.CylinderGeometry(.22,.38,2.55,6,1,true),0x67472d,1.48,'fir');forest(new THREE.ConeGeometry(2.05,3.25,7,1,true),0x244d2b,2.55,'fir');forest(new THREE.ConeGeometry(1.78,2.9,7,1,true),0x2d6033,3.75,'fir');forest(new THREE.ConeGeometry(1.48,2.65,7,1,true),0x36713a,4.9,'fir');forest(new THREE.ConeGeometry(1.15,2.35,7,1,true),0x3d7b40,5.95,'fir');forest(new THREE.ConeGeometry(.78,1.85,7,1,true),0x478746,6.85,'fir');
 // Дубы — широкая округлая крона из нескольких живых ярусов
-forest(new THREE.CylinderGeometry(.42,.58,2.7,9),0x65452b,1.35,'oak');forest(new THREE.SphereGeometry(2.05,9,7),0x315d32,3.25,'oak');forest(new THREE.SphereGeometry(1.72,9,7),0x3d7138,4.45,'oak');forest(new THREE.SphereGeometry(1.28,8,7),0x4a8040,5.25,'oak');
+forest(new THREE.CylinderGeometry(.42,.58,2.7,6,1,true),0x65452b,1.35,'oak');forest(new THREE.SphereGeometry(2.05,7,5),0x315d32,3.25,'oak');forest(new THREE.SphereGeometry(1.72,7,5),0x3d7138,4.45,'oak');forest(new THREE.SphereGeometry(1.28,7,5),0x4a8040,5.25,'oak');
 // Берёзы — светлый ствол с тёмными отметинами и лёгкая округлая крона
-forest(new THREE.CylinderGeometry(.24,.34,4.7,8),0xe2dfc9,2.35,'birch');forest(new THREE.CylinderGeometry(.255,.255,.22,8),0x3b342c,1.15,'birch');forest(new THREE.CylinderGeometry(.245,.245,.18,8),0x3b342c,2.05,'birch');forest(new THREE.CylinderGeometry(.235,.235,.16,8),0x3b342c,3.0,'birch');forest(new THREE.SphereGeometry(1.35,9,7),0x527c43,4.45,'birch');forest(new THREE.SphereGeometry(1.05,8,7),0x638d4c,5.25,'birch');
+forest(new THREE.CylinderGeometry(.24,.34,4.7,6,1,true),0xe2dfc9,2.35,'birch');forest(new THREE.CylinderGeometry(.255,.255,.22,6,1,true),0x3b342c,1.15,'birch');forest(new THREE.CylinderGeometry(.245,.245,.18,6,1,true),0x3b342c,2.05,'birch');forest(new THREE.CylinderGeometry(.235,.235,.16,6,1,true),0x3b342c,3.0,'birch');forest(new THREE.SphereGeometry(1.35,7,5),0x527c43,4.45,'birch');forest(new THREE.SphereGeometry(1.05,7,5),0x638d4c,5.25,'birch');
 function buildRiver(){const nx=520,nz=30,half=12,level=.72,pos=[],depth=[],ix=[];
  for(let i=0;i<=nx;i++){const x=-260+i,c=river(x);for(let j=0;j<=nz;j++){const z=c+(j/nz*2-1)*half;pos.push(x,level,z);depth.push(level-H(x,z));if(i<nx&&j<nz){const a=i*(nz+1)+j;ix.push(a,a+1,a+nz+1,a+1,a+nz+2,a+nz+1)}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('depth',new THREE.Float32BufferAttribute(depth,1));g.setIndex(ix);
@@ -175,9 +175,9 @@ function roadTap(x,z){if(sel==='erase'){const i=paths.findIndex(q=>segDist(x,z,q
  const q=[...roadStart,x,z],len=Math.hypot(x-roadStart[0],z-roadStart[1]);if(len>45)return say('Слишком длинно: ставьте участками покороче');
  const bad=crosses(q);if(bad)return say('Нельзя вести через '+bad+'. Обойдите в два касания');
  paths.push(q);roadStart=[x,z];roads();save();say('Готово. Касайтесь дальше или нажмите «Дорожка», чтобы закончить')}
-function setTree(i,angle,show){const [x,h,z,k]=trees[i],o=new THREE.Object3D(),axis=new V(0,0,1);for(const {m,y} of treeParts){o.position.set(0,y*k,0).applyAxisAngle(axis,angle);o.position.x+=x;o.position.y+=h;o.position.z+=z;o.rotation.set(0,0,angle);o.scale.setScalar(show&&(!m.kind||m.kind===trees[i][4])?k:0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.instanceMatrix.needsUpdate=true}}
+function setTree(i,angle,show){const [x,h,z,k]=trees[i],o=new THREE.Object3D(),axis=new V(0,0,1);for(const {m,y,at} of treeParts){const n=at.get(i);if(n===undefined)continue;o.position.set(0,y*k,0).applyAxisAngle(axis,angle);o.position.x+=x;o.position.y+=h;o.position.z+=z;o.rotation.set(0,0,angle);o.scale.setScalar(show?k:0);o.updateMatrix();m.setMatrixAt(n,o.matrix);m.instanceMatrix.needsUpdate=true}}
 function pickTree(b){let best=-1,len=70;trees.forEach((t,i)=>{if(felled.has(i)||t[1]<2.2||people.some(q=>q.lj&&q.lj.tree===i))return;const l=Math.hypot(t[0]-b.x,t[2]-b.z);if(l<len){len=l;best=i}});return best}
-function hold(p,key,on,make){if(!p[key]){if(!on)return;p[key]=new THREE.Group();make(p[key])}p[key].visible=on}
+function hold(p,key,on,make){if(!p[key]){if(!on)return;p[key]=new THREE.Group();make(p[key]);bake(p[key])}p[key].visible=on}
 // лесоруб: идёт к дереву → рубит → несёт бревно → пилит → уносит доски
 function lumberjack(p,dt){const b=p.work,g=p.g.position;if(!p.lj||p.lj.b!==b)p.lj={b,s:'idle',t:0,tree:-1};const j=p.lj;j.t+=dt;
  const go=s=>{j.s=s;j.t=0};let tx=b.x,tz=b.z+2.9;
@@ -235,6 +235,20 @@ function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,
  hold(p,'rod',b.type==='fisher'&&there,a=>{p.g.add(a);const r=part(a,box(.05,.05,3),0x8b6038,.25,1.6,1.6);r.rotation.x=-.3;part(a,box(.015,1.7,.015),0xe8eef2,.25,1.2,3.05);part(a,new THREE.SphereGeometry(.09,8,6),0xd9412e,.25,.35,3.05)});
  return[tx,tz]}
 // тёплая одежда из шерсти: в ней ходят быстрее
+// склеивает неподвижные детали одного цвета в один меш: в разы меньше вызовов отрисовки
+const details=[];
+function merge(list){const gs=list.map(c=>{c.updateMatrix();const g=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();return g.applyMatrix4(c.matrix)}),out=new THREE.BufferGeometry();
+ for(const [name,size] of [['position',3],['normal',3],['uv',2]]){const a=new Float32Array(gs.reduce((n,g)=>n+g.attributes.position.count*size,0));let at=0;for(const g of gs){if(g.attributes[name])a.set(g.attributes[name].array,at);at+=g.attributes.position.count*size}out.setAttribute(name,new THREE.BufferAttribute(a,size))}
+ gs.forEach(g=>g.dispose());return out}
+function bake(root,extra=[],lod=false){const keep=new Set(extra),mark=v=>{if(!v||typeof v!=='object')return;if(v.isObject3D)keep.add(v);else if(Array.isArray(v))v.forEach(mark);else if(v.m)mark(v.m)};
+ root.traverse(o=>Object.values(o.userData).forEach(mark));
+ const walk=g=>{const sets=new Map();for(const c of [...g.children]){
+   if(c.isMesh&&!c.isInstancedMesh&&!c.children.length&&!c.name&&c.visible&&!keep.has(c)&&!c.material.transparent){
+     let small=false;if(lod){c.geometry.computeBoundingSphere();small=c.geometry.boundingSphere.radius*Math.max(c.scale.x,c.scale.y,c.scale.z)<.07}
+     const key=c.material.uuid+small+c.castShadow;if(!sets.has(key))sets.set(key,{small,list:[]});sets.get(key).list.push(c)}
+   else if(c.children.length)walk(c)}
+  for(const {small,list} of sets.values()){if(list.length<2&&!small)continue;const m=new THREE.Mesh(merge(list),list[0].material);m.castShadow=!small&&list[0].castShadow;m.receiveShadow=list[0].receiveShadow;for(const c of list)g.remove(c);g.add(m);if(small)details.push(m)}};
+ walk(root)}
 function dress(p){p.warm=true;const a=new THREE.Group();p.g.add(a);part(a,new THREE.TorusGeometry(.2,.08,6,12),0xc8463c,0,1.34,0).rotation.x=Math.PI/2;part(a,box(.14,.4,.07),0xc8463c,.1,1.12,.22)}
 // столовая: проголодавшийся работник идёт поесть и потом работает бодрее
 const MEAL=7;
@@ -1087,6 +1101,7 @@ function addPerson(){
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
  people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
+ bake(g,[head,torso],true);
 }
 function spotError(type,x,z,self){const h=H(x,z);
  if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return 'Здесь нельзя: вода или крутой склон';
@@ -1191,7 +1206,9 @@ let resetArmedUntil=0;
 function ui(){if(typeof panelB!=='undefined'&&builds.length)queueMicrotask(()=>renderStaff());
 const wood=res.wood|0, food=res.food|0, stone=res.stone|0, wh=builds.filter(b=>b.type==='warehouse').length*500||180, pop=people.length, cap=builds.filter(b=>b.type==='house').length*4||4;
 const t=String(clock*24|0).padStart(2,'0')+':00';
-$('top').innerHTML=`<span class="${wood<20?'low':wood<50?'warn':''}">🪵 ${wood}</span> <span class="${stone<10?'low':''}">🪨 ${stone}</span> <span class="${food<15?'low':food<40?'warn':''}">🍎 ${food}</span> <span>🌾 ${res.wheat|0}</span> <span>🥔 ${res.potato|0}</span> <span>🥕 ${res.carrot|0}</span> <span>⚙️ ${res.flour|0}</span> <span>🧶 ${res.wool|0}</span> <span>🔩 ${res.iron|0}</span> <span>🧱 ${res.clay|0}</span> <span>👜 ${res.leather|0}</span> <span>🍯 ${res.honey|0}</span> <span>🥛 ${res.milk|0}</span> <span>🧀 ${res.cheese|0}</span> <span>🧈 ${res.butter|0}</span> <span>🪵 ${res.planks|0}</span> <span>🍞 ${res.bread|0}</span> ${res.ore>=1?`<span>⛰️ ${res.ore|0}</span> `:''}${res.sword>=1?`<span>⚔️ ${res.sword|0}</span> `:''}${res.bow>=1?`<span>🏹 ${res.bow|0}</span> `:''}<span>📦 ${(wood+stone)}/${wh}</span> <span class="${pop>=cap?'warn':''}">👥 ${pop}/${cap}</span> <span>🕒 ${t}</span>`}
+$('top').innerHTML=`<span class="${wood<20?'low':wood<50?'warn':''}">🪵 ${wood}</span> <span class="${stone<10?'low':''}">🪨 ${stone}</span> <span class="${food<15?'low':food<40?'warn':''}">🍎 ${food}</span> <span>🌾 ${res.wheat|0}</span> <span>🥔 ${res.potato|0}</span> <span>🥕 ${res.carrot|0}</span> <span>⚙️ ${res.flour|0}</span> <span>🧶 ${res.wool|0}</span> <span>🔩 ${res.iron|0}</span> <span>🧱 ${res.clay|0}</span> <span>👜 ${res.leather|0}</span> <span>🍯 ${res.honey|0}</span> <span>🥛 ${res.milk|0}</span> <span>🧀 ${res.cheese|0}</span> <span>🧈 ${res.butter|0}</span> <span>🪵 ${res.planks|0}</span> <span>🍞 ${res.bread|0}</span> ${res.ore>=1?`<span>⛰️ ${res.ore|0}</span> `:''}${res.sword>=1?`<span>⚔️ ${res.sword|0}</span> `:''}${res.bow>=1?`<span>🏹 ${res.bow|0}</span> `:''}<span>📦 ${(wood+stone)}/${wh}</span> <span class="${pop>=cap?'warn':''}">👥 ${pop}/${cap}</span> <span>🕒 ${t}</span>`;
+for(const el of [...$('top').children])if(/ 0$/.test(el.textContent)&&!/^(🪵|🪨|🍎)/.test(el.textContent)||el.textContent==='🪵 0'&&el!==$('top').firstElementChild)el.remove();
+const sp=$('speed');if(sp)sp.style.top=($('top').offsetTop+$('top').offsetHeight+6)+'px'}
 $('bar').innerHTML='';
 const menu=document.createElement('div');menu.className='p';menu.id='menu';menu.style.display='none';document.body.appendChild(menu);
 function btn(parent,html,fn){const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;parent.appendChild(b);return b}
@@ -1441,7 +1458,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
  const busy=(b,stock)=>stock&&people.some(p=>p.work===b&&p.atWork&&p.phase==='inside');
  for(const b of builds){const rotor=b.g.userData.millRotor;if(rotor){b.spin=(b.spin||0)+((busy(b,res.wheat>=.25)?1.1:0)-(b.spin||0))*Math.min(1,dt*1.5);rotor.rotation.z=(rotor.rotation.z+dt*b.spin)%(Math.PI*2)}
   const smoke=b.g.userData.smoke;if(smoke){const on=busy(b,res.flour>=.3);smoke.forEach((m,i)=>{const t=(now*.00025+i/4)%1;m.visible=on;m.position.set(1.3+t*.9,5.3+t*2.4,-.9);m.scale.setScalar(.5+t)})}}
- for(const c of[0xffd98a,0xd6a85e,0xe0b76a,0xe0b66e]){const m=matCache.get(c);if(m){m.emissive.set(c);m.emissiveIntensity=day<.35?.9:0}}
+ for(const c of[0xffd98a,0xd6a85e,0xe0b76a,0xe0b66e])for(const m of[matCache.get(c),matCache.get(c+'t')])if(m){m.emissive.set(c);m.emissiveIntensity=day<.35?.9:0}
  // Двери плавно открываются и закрываются
  for(const b of builds){const d=b.g.userData.door;if(d){const k=Math.min(1,dt*5),want=d.userData.wantOpen?d.userData.open:d.userData.closed;if(d.userData.doubleLeaf){const l=d.getObjectByName('astrion_door_leaf_left'),r=d.getObjectByName('astrion_door_leaf_right');if(l)l.rotation.y+=((d.userData.wantOpen?want:0)-l.rotation.y)*k;if(r)r.rotation.y+=((d.userData.wantOpen?-want:0)-r.rotation.y)*k;}else d.rotation.y+=(want-d.rotation.y)*k;}}
 
@@ -1460,6 +1477,9 @@ for(const b of builds){const k=b.g.userData.king;if(!k)continue;const a=now*.000
 for(const b of builds)if(b.type==='tower'&&b.g.userData.flag){
   b.g.userData.flag.rotation.y=Math.sin(now*.002)*.3;
 }
+for(const b of builds)if(!b.g.userData.baked){bake(b.g);b.g.userData.baked=true}
+// мелкие черты лица и пуговицы видны только вблизи
+const near=dist<38;for(const m of details)m.visible=near;
 camUpdate();R.render(scene,cam)}
 addEventListener('pagehide',save);
 onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
