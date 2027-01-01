@@ -253,7 +253,7 @@ function bake(root,extra=[],lod=false){const keep=new Set(extra),mark=v=>{if(!v|
 function dress(p){p.warm=true;const a=new THREE.Group();p.g.add(a);part(a,new THREE.TorusGeometry(.2,.08,6,12),0xc8463c,0,1.34,0).rotation.x=Math.PI/2;part(a,box(.14,.4,.07),0xc8463c,.1,1.12,.22)}
 // столовая: проголодавшийся работник идёт поесть и потом работает бодрее
 const MEAL=5;
-function consumeMeal(){let left=MEAL;for(const k of ['fish','cheese','milk','potato','carrot']){if(left<=0)break;const n=Math.min(left,Math.floor((res[k]||0)*100)/100);res[k]=Math.max(0,(res[k]||0)-n);left-=n;}if(left>0){const n=Math.min(left,res.food||0);res.food=Math.max(0,(res.food||0)-n);left-=n;}return left<.001}
+function consumeMeal(){const order=['fish','cheese','milk','potato','carrot','food'];const total=order.reduce((n,k)=>n+(res[k]||0),0);if(total<MEAL)return false;let left=MEAL;for(const k of order){if(left<=0)break;const n=Math.min(left,Math.floor((res[k]||0)*100)/100);res[k]=Math.max(0,(res[k]||0)-n);left-=n;}return left<.001}
 // проголодавшийся идёт за едой: в столовую, иначе к амбару, иначе домой
 function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed||0)-dt);
  if(p.eat&&!builds.includes(p.eat.c))p.eat=null;
