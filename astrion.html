@@ -210,7 +210,7 @@ function farmer(p,dt){const b=p.work,g=p.g.position,crew=people.filter(q=>q.work
  if(b.stage==='grow'){tx=b.x-2+n*4;tz=b.z+3.2}
  const there=Math.hypot(tx-g.x,tz-g.z)<1.2;
  if(there&&b.stage==='sow'){b.prog+=dt/12;if(b.prog>=1){b.stage='grow';b.prog=0;b.grow=0}}
- else if(there&&b.stage==='ripe'){b.prog+=dt/14;if(b.prog>=1){const c=b.crop||'wheat',y=(CROPS[c]||CROPS.wheat).yield;res[c]=(res[c]||0)+y;res.food+=y*.67;b.stage='sow';b.prog=0;for(const q of crew){q.atWork=false;startHaul(q)}}}
+ else if(there&&b.stage==='ripe'){b.prog+=dt/14;if(b.prog>=1){const c=b.crop||'wheat',y=(CROPS[c]||CROPS.wheat).yield;res[c]=(res[c]||0)+y;if(c==='wheat')res.food+=y*.67;b.stage='sow';b.prog=0;for(const q of crew){q.atWork=false;startHaul(q)}}}
  p.atWork=there&&b.stage!=='grow';p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
  hold(p,'hoe',b.stage!=='grow',a=>{p.rig.armR.add(a);part(a,box(.05,.05,.85),0x8b6038,0,-.48,.32);part(a,box(.3,.07,.16),0x8d969b,0,-.5,.76)});
  return[tx,tz]}
@@ -222,7 +222,7 @@ function updateFields(dt){const o=new THREE.Object3D(),col=new THREE.Color();
    let size=b.stage==='sow'?(at<b.prog?.15:0):b.stage==='grow'?.15+.85*b.grow:(at<b.prog?0:1);
    o.position.set(-3.3+k*.47,.2+c.h*size/2,-2.72+row*1.5);o.scale.set(c.w*size,c.h*size,c.w*size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col)}
   m.visible=true;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
-const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,food:9},cowpen:{time:12,milk:4},mine:{time:10,ore:3}};
+const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,fish:4},cowpen:{time:12,milk:4},mine:{time:10,ore:3}};
 function bank(b){const dir=Math.sign(river(b.x)-b.z)||1;let z=b.z;while(H(b.x,z)>1.05&&Math.abs(z-b.z)<30)z+=dir*.5;return[z,dir]}
 function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,workersOf(b).indexOf(p));if(!p.tn||p.tn.b!==b)p.tn={b,t:0};
  let tx=b.x+Math.sin(p.t*.35+n*2)*1.7,tz=b.z+.6+Math.cos(p.t*.3+n)*.9,dir=1;
@@ -230,7 +230,7 @@ function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,
  if(b.type==='fisher'){const [z,d]=bank(b);tx=b.x-1+n*1.6;tz=z;dir=d}
  const there=Math.hypot(tx-g.x,tz-g.z)<1.4;
  if(there&&b.type==='mine')p.g.rotation.y=Math.PI;
- if(there){p.tn.t+=dt;if(b.type==='fisher')p.g.rotation.y=dir>0?0:Math.PI;if(p.tn.t>c.time){p.tn.t=0;res.food+=c.food||0;if(c.ore)res.ore=(res.ore||0)+c.ore;if(c.wool)res.wool=(res.wool||0)+c.wool;if(c.milk)res.milk=(res.milk||0)+c.milk;startHaul(p)}}
+ if(there){p.tn.t+=dt;if(b.type==='fisher')p.g.rotation.y=dir>0?0:Math.PI;if(p.tn.t>c.time){p.tn.t=0;res.food+=c.food||0;if(c.ore)res.ore=(res.ore||0)+c.ore;if(c.wool)res.wool=(res.wool||0)+c.wool;if(c.milk)res.milk=(res.milk||0)+c.milk;if(c.fish)res.fish=(res.fish||0)+c.fish;startHaul(p)}}
  p.atWork=there;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
  hold(p,'mpick',b.type==='mine',a=>{p.rig.armR.add(a);part(a,box(.06,.06,.75),0x8b6038,0,-.48,.28);part(a,box(.5,.09,.09),0x6d747b,0,-.48,.66)});
  hold(p,'rod',b.type==='fisher'&&there,a=>{p.g.add(a);const r=part(a,box(.05,.05,3),0x8b6038,.25,1.6,1.6);r.rotation.x=-.3;part(a,box(.015,1.7,.015),0xe8eef2,.25,1.2,3.05);part(a,new THREE.SphereGeometry(.09,8,6),0xd9412e,.25,.35,3.05)});
@@ -252,23 +252,24 @@ function bake(root,extra=[],lod=false){const keep=new Set(extra),mark=v=>{if(!v|
  walk(root)}
 function dress(p){p.warm=true;const a=new THREE.Group();p.g.add(a);part(a,new THREE.TorusGeometry(.2,.08,6,12),0xc8463c,0,1.34,0).rotation.x=Math.PI/2;part(a,box(.14,.4,.07),0xc8463c,.1,1.12,.22)}
 // столовая: проголодавшийся работник идёт поесть и потом работает бодрее
-const MEAL=7;
+const MEAL=5;
+function consumeMeal(){let left=MEAL;for(const k of ['fish','cheese','milk','potato','carrot']){if(left<=0)break;const n=Math.min(left,Math.floor((res[k]||0)*100)/100);res[k]=Math.max(0,(res[k]||0)-n);left-=n;}if(left>0){const n=Math.min(left,res.food||0);res.food=Math.max(0,(res.food||0)-n);left-=n;}return left<.001}
 // проголодавшийся идёт за едой: в столовую, иначе к амбару, иначе домой
 function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed||0)-dt);
  if(p.eat&&!builds.includes(p.eat.c))p.eat=null;
  if(p.bread)p.bread.visible=!!p.eat?.sit&&builds.includes(p.eat.c)&&p.eat.c.type!=='canteen';
- if(p.eat||p.hunger<90||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||['aim','shot','fetch','carry'].includes(p.hn?.s)||res.food<1)return;
+ if(p.eat||p.hunger<90||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||['aim','shot','fetch','carry'].includes(p.hn?.s)||(!res.food&&!['fish','cheese','milk','potato','carrot'].some(k=>(res[k]||0)>=1)))return;
  const d=c=>Math.hypot(c.x-p.g.position.x,c.z-p.g.position.z),near=t=>builds.filter(b=>b.type===t).sort((a,b)=>d(a)-d(b))[0];
  const taken=c=>new Set(people.filter(q=>q.eat&&q.eat.c===c).map(q=>q.eat.seat));
  const free=c=>{const t=taken(c);let n=0;while(t.has(n))n++;return n};
  let c=near('canteen');if(c&&(d(c)>80||free(c)>7))c=null;c=c||near('barn')||near('townhall')||p.home;
- if(!c){res.food=Math.max(0,res.food-MEAL);p.hunger=0;return}
+ if(!c){if(consumeMeal())p.hunger=0;else p.hunger=60;return}
  p.eat={c,seat:free(c),t:0,walk:0,sit:false}}
 function eating(p,dt){const e=p.eat,g=p.g.position,table=e.c.type==='canteen';
  const store=e.c.type==='barn'||e.c.type==='townhall',tx=table?e.c.x-1.5+(e.seat%4):e.c.x+(store?-1.6-(e.seat%3)*.7:(e.seat%3-1)*.9),tz=table?e.c.z+(e.seat<4?1.65:.25):e.c.z+(e.c.type==='townhall'?6.2:3.2);e.walk+=dt;
  if(!e.sit&&e.walk>40){g.x=tx;g.z=tz}e.sit=e.sit||Math.hypot(tx-g.x,tz-g.z)<.6-(table?.25:0);
  if(e.sit){e.t+=dt;if(!table&&!p.bread){p.bread=new THREE.Group();p.g.add(p.bread);part(p.bread,new THREE.SphereGeometry(.17,10,8),0xd99a45,0,1.05,.4).scale.set(1.4,.8,.8)}
-  if(e.t>(table?7:3)){if(res.food>=1){res.food=Math.max(0,res.food-MEAL);p.hunger=0;if(table)p.fed=60;if(res.bread>=1){res.bread--;p.fed=90}}else p.hunger=60;p.eat=null;if(p.bread)p.bread.visible=false}}
+  if(e.t>(table?7:3)){if(consumeMeal()){p.hunger=0;if(table)p.fed=60;if(res.bread>=1){res.bread--;p.fed=90}}else p.hunger=60;p.eat=null;if(p.bread)p.bread.visible=false}}
  p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;return e.sit?[tx,tz]:aroundCastle(g,e.c,tx,tz)}
 let animDt=0;
 function updateAnimals(t){for(const b of builds)for(const a of b.g.userData.animals||[]){if(b.type==='cowpen'){roam(b,a,animDt);continue}const s=t*.00025*a.speed+a.i*1.7,x=Math.sin(s)*1.8+Math.sin(s*2.3+a.i)*.4,z=.4+Math.cos(s*1.3+a.i)*1.3;
@@ -1047,7 +1048,7 @@ const TYPES={
  }}
 };
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
-let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,milk:0,cheese:0,butter:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35,speed=1;
+let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,fish:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,milk:0,cheese:0,butter:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35,speed=1;
 function addPerson(){
  const g=new THREE.Group(),i=people.length;
  const clothes=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580,0x476b52,0x9a6337][i%6];
@@ -1729,14 +1730,14 @@ else if(p.work.type==='bowyer'){if(atIndoorWork&&res.bow<weaponCap()&&res.wood>=
 else if(p.work.type==='apiary'){if(atIndoorWork)res.honey=(res.honey||0)+.15}
 else if(p.work.type==='workshop'){if(atIndoorWork&&res.wood>=1){res.wood-=1;res.planks=(res.planks||0)+.6}}
 else if(p.work.type==='well'){if(atIndoorWork){res.food+=.15;for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<25)q.hunger=Math.max(0,(q.hunger||0)-.4)}}
-else if(p.work.type==='dairy'){if(atIndoorWork&&(res.milk||0)>=.35){res.milk-=.35;res.cheese=(res.cheese||0)+.22;res.butter=(res.butter||0)+.12;res.food+=.28}}
-else if(p.work.type==='cowpen'){if(atIndoorWork)res.food+=.2}
+else if(p.work.type==='dairy'){if(atIndoorWork&&(res.milk||0)>=.35){res.milk-=.35;res.cheese=(res.cheese||0)+.22;res.butter=(res.butter||0)+.12}}
+else if(p.work.type==='cowpen'){}
 else if(p.work.type==='tower'){if(atIndoorWork){for(const q of people)if(Math.hypot(q.g.position.x-p.work.x,q.g.position.z-p.work.z)<40)q.hunger=Math.max(0,(q.hunger||0)-.2)}}
 else if(p.work.type==='lumber'){}else if(atIndoorWork&&TYPES[p.work.type]?.res&&p.work.type!=='farm')res[TYPES[p.work.type].res]=(res[TYPES[p.work.type].res]||0)+TYPES[p.work.type].rate/2;}
  res.food=Math.max(0,res.food+people.filter(p=>!p.work).length*(season()===3?.03:.1));
  const foodCap=builds.filter(b=>b.type==='barn').length*300||120;
  const materialCap=builds.filter(b=>b.type==='warehouse').length*500||180;
- res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','flour','wool','milk','cheese','butter'])res[c]=Math.min(res[c]||0,foodCap);
+ res.food=Math.min(res.food,foodCap);for(const c of ['wheat','potato','carrot','fish','flour','wool','milk','cheese','butter'])res[c]=Math.min(res[c]||0,foodCap);
  res.wood=Math.min(res.wood,materialCap);res.stone=Math.min(res.stone,materialCap);
  updateMood();updateMarks();
  if(res.wool>=5){const p=people.find(q=>!q.warm);if(p){res.wool-=5;dress(p);say(p.name+': новый тёплый шарф')}}
