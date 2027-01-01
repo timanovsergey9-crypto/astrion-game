@@ -1182,7 +1182,7 @@ function addPerson(){
  const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
  pack.rotation.x=-.08;
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
- people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
+ people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,sex:i%2?'male':'female',partner:null,parent:null,ageDay:dayN||0,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
  bake(g,[head,torso],true);
 }
 function spotError(type,x,z,self){const h=H(x,z);
@@ -1240,11 +1240,13 @@ function assign(){
   for(const b of jobs)for(const p of workersOf(b).slice(b.want??1))setWork(p,null);
   // свободные занимают пустые места: сначала по одному в каждое здание
   for(let round=0;round<14;round++)for(const b of jobs){const n=workersOf(b).length;
-    if(n===round&&n<(b.want??1)){const p=people.find(q=>!q.work);if(p)setWork(p,b)}}
+    if(n===round&&n<(b.want??1)){const p=people.find(q=>!q.work&&q.age>=16);if(p)setWork(p,b)}}
+  for(const p of people)if(p.partner!==null&&!people.some(q=>q.slot===p.partner))p.partner=null;
+  for(const house of builds.filter(b=>b.type==='house')){const group=people.filter(p=>p.home===house&&p.age>=18&&p.partner===null);for(const p of group){const mate=group.find(q=>q!==p&&q.sex!==p.sex&&q.partner===null);if(mate){p.partner=mate.slot;mate.partner=p.slot}}}
 }
 // игрок сам добавляет или убирает работника
 function changeWorkers(b,d){const list=workersOf(b);
-  if(d>0){if(list.length>=maxOf(b))return say('Здесь уже максимум: '+maxOf(b));const p=people.find(q=>!q.work);if(!p)return say('Свободных нет: уберите из другого здания или постройте дом');setWork(p,b)}
+  if(d>0){if(list.length>=maxOf(b))return say('Здесь уже максимум: '+maxOf(b));const p=people.find(q=>!q.work&&q.age>=16);if(!p)return say('Нет свободных взрослых работников: дети пока не могут работать');setWork(p,b)}
   else{if(!list.length)return;setWork(list[list.length-1],null)}
   b.want=workersOf(b).length;save();ui()}
 const ICONS={hunter:'🏹',coop:'🐔',sheep:'🐑',fisher:'🎣',canteen:'🍲',house:'🏠',lumber:'🪚',plot:'🌱',mill:'🌬️',bakery:'🥖',barn:'🌾',warehouse:'📦',quarry:'⛏️',well:'💧',forge:'🔥',apiary:'🐝',workshop:'🔨',tower:'🗼',cowpen:'🐄',pigpen:'🐖',dairy:'🥛',mine:'⚒️',armory:'⚔️',bowyer:'🎯',barracks:'🛡️',townhall:'🏰',market:'💰'};
@@ -1341,7 +1343,7 @@ btn(menu,'📤 Экспорт',()=>{const data=localStorage.getItem('astrion-v1'
 btn(menu,'📥 Импорт',()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{JSON.parse(r.result);localStorage.setItem('astrion-v1',r.result);location.reload()}catch{say('Файл повреждён')}};r.readAsText(f)};inp.click()});
 // ===================== ОБОРОНА: стены, гарнизон, набеги =====================
 const WALL_LEN=3.2,WALL_HP=120;
-let walls=[],dayN=0,nextRaid=2,seasonShift=0,raid=null,prevClock=null,warned=false;
+let walls=[],dayN=0,nextRaid=2,seasonShift=0,raid=null,prevClock=null,warned=false,lastBirthDay=-1;
 const wallGroup=new THREE.Group();scene.add(wallGroup);
 const GARRISON={townhall:1,tower:1};
 const FIGHT={townhall:1,tower:1,barracks:1};
@@ -1697,9 +1699,9 @@ function updateCamp(dt){const army=campArmy();
   if(!raid.list.length){const gold=60,wood=80,iron=10;res.gold=(res.gold||0)+gold;res.wood+=wood;res.iron+=iron;camp=null;buildCamp();nextCamp=dayN+6;nextRaid=Math.max(nextRaid,dayN+5);shock=20;
     endRaid('🏆 Лагерь разгромлен! Добыча: 🪙'+gold+' 🪵'+wood+' 🔩'+iron+'.')}
   else if(!army.length||raid.t>200){nextRaid=Math.max(nextRaid,dayN+1);shock=-8;endRaid('Воины отступили от лагеря. Соберите больше людей и вернитесь.')}}
-function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,paths,warm:people.map(p=>p.warm?1:0),arm:people.map(p=>p.arm||0),armor:people.map(p=>p.armor?1:0),mood:Math.round(mood),camp,nextCamp,walls:walls.map(w=>[...w.a,...w.b,Math.round(w.hp),w.gate]),dayN,nextRaid,seasonShift,raid_no,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want,b.arch,b.level])}))}catch(e){}}
+function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,age:people.map(p=>p.age),sex:people.map(p=>p.sex),partner:people.map(p=>p.partner),parent:people.map(p=>p.parent),ageDay:people.map(p=>p.ageDay),lastBirthDay,paths,warm:people.map(p=>p.warm?1:0),arm:people.map(p=>p.arm||0),armor:people.map(p=>p.armor?1:0),mood:Math.round(mood),camp,nextCamp,walls:walls.map(w=>[...w.a,...w.b,Math.round(w.hp),w.gate]),dayN,nextRaid,seasonShift,raid_no,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want,b.arch,b.level])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3],b[6]??(b[0]==='townhall'?2:1)));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[4],gate:a[5]}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;mood=data.mood??60;camp=data.camp||null;nextCamp=data.nextCamp??dayN+1;(data.armor||[]).forEach((v,i)=>{if(people[i])people[i].armor=!!v});(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('townhall',0,-14,true);place('house',-15,4,true);for(let i=0;i<4;i++)addPerson();say('Это ваш форт. Всё добытое несут сюда. Нажмите на него, чтобы улучшить до замка')}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3],b[6]??(b[0]==='townhall'?2:1)));for(let i=0;i<data.n;i++)addPerson();(data.age||[]).forEach((v,i)=>{if(people[i]){people[i].age=v;people[i].g.scale.setScalar(v<16?.62+v*.024:1)}});(data.sex||[]).forEach((v,i)=>{if(people[i])people[i].sex=v});(data.partner||[]).forEach((v,i)=>{if(people[i])people[i].partner=v});(data.parent||[]).forEach((v,i)=>{if(people[i])people[i].parent=v});(data.ageDay||[]).forEach((v,i)=>{if(people[i])people[i].ageDay=v});lastBirthDay=data.lastBirthDay??-1;builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[4],gate:a[5]}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;mood=data.mood??60;camp=data.camp||null;nextCamp=data.nextCamp??dayN+1;(data.armor||[]).forEach((v,i)=>{if(people[i])people[i].armor=!!v});(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('townhall',0,-14,true);place('house',-15,4,true);for(let i=0;i<4;i++)addPerson();say('Это ваш форт. Всё добытое несут сюда. Нажмите на него, чтобы улучшить до замка')}
 // старым деревням замок ставится бесплатно на свободном месте
 if(!builds.some(b=>b.type==='townhall')){let spot=null;for(let r=0;r<=100&&!spot;r+=4)for(let a=0;a<24&&!spot;a++){const x=Math.sin(a*Math.PI/12)*r,z=-Math.cos(a*Math.PI/12)*r;if(!spotError('townhall',x,z))spot=[x,z]}
   place('townhall',...(spot||[0,-40]),true,'wheat',2);say('У деревни теперь есть замок: всё добытое несут туда, пока нет склада и амбара')}
@@ -1753,7 +1755,10 @@ else if(p.work.type==='lumber'){}else if(atIndoorWork&&TYPES[p.work.type]?.res&&
  res.wood=Math.min(res.wood,materialCap);res.stone=Math.min(res.stone,materialCap);
  updateMood();updateMarks();
  if(res.wool>=5){const p=people.find(q=>!q.warm);if(p){res.wool-=5;dress(p);say(p.name+': новый тёплый шарф')}}
- if(ticks%20===0){const cap=builds.filter(b=>b.type==='house').length*4;
+ if(ticks%20===0){
+  for(const p of people)if(p.parent!==null&&p.age<16&&dayN-(p.ageDay||0)>=2){p.age++;p.ageDay=dayN;p.g.scale.setScalar(p.age<16?.62+p.age*.024:1);if(p.age===16){p.job='Без работы';say(p.name+' вырос(ла) и теперь может работать')}}
+  if(dayN>=4&&dayN%4===0&&dayN!==lastBirthDay){lastBirthDay=dayN;const couples=people.filter(p=>p.sex==='female'&&p.age>=18&&p.partner!==null&&p.home&&people.some(q=>q.slot===p.partner&&q.sex==='male'&&q.age>=18&&q.home===p.home));const mother=couples.find(p=>people.filter(q=>q.home===p.home).length<4&&people.filter(q=>q.parent===p.slot).length<2);const cap=builds.filter(b=>b.type==='house').length*4;if(mother&&people.length<cap&&res.food>=40){addPerson();const child=people[people.length-1];child.age=0;child.parent=mother.slot;child.partner=null;child.home=mother.home;child.work=null;child.job='Ребёнок';child.ageDay=dayN;child.g.scale.setScalar(.62);say('В семье '+mother.name+' родился ребёнок!')}}
+  const cap=builds.filter(b=>b.type==='house').length*4;
   const low=Math.min(4,cap);
   // четверо основателей не уходят никогда; новые приезжают только при запасе еды
   if(people.length<low){addPerson();assign();say('Поселенец вернулся в деревню')}
