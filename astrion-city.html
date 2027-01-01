@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASTRION City · Dairy Build 5</title>
 <script>
-const BUILD='2027.01.01-v10';const get=f=>fetch(f+'?v='+BUILD,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.text()});
+const BUILD='2027.01.01-v12';const get=f=>fetch(f+'?v='+BUILD,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.text()});
 function build(game,hd,village){
  const fx=eval(hd.match(/const fx=(\[[\s\S]*?\]\]);\nfetch/)[1]);
  const swap=(s,a,b)=>{if(!s.includes(a)){console.warn('swap skip:',a.slice(0,60));return s}return s.replace(a,()=>b)};
