@@ -195,8 +195,8 @@ function lumberjack(p,dt){const b=p.work,g=p.g.position;if(!p.lj||p.lj.b!==b)p.l
 function quarryman(p,dt){const b=p.work,g=p.g.position;if(!p.qm||p.qm.b!==b)p.qm={b,s:'go',t:0,to:null};const j=p.qm;j.t+=dt;
  const go=s=>{j.s=s;j.t=0};const n=people.filter(q=>q.work===b).indexOf(p);let tx=b.x-1.4+n*2.4,tz=b.z-1.2;
  if(j.s==='go'){if(Math.hypot(tx-g.x,tz-g.z)<.5)go('pick');else if(j.t>30){g.x=tx;g.z=tz}}
- else if(j.s==='pick'){tx=g.x;tz=g.z;p.g.rotation.y=Math.PI;if(j.t>8){const st=builds.filter(q=>q.type==='warehouse').sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0];j.to=st&&Math.hypot(st.x-b.x,st.z-b.z)<=60?[st.x,st.z+3.6]:[b.x,b.z+5];go('cart')}}
- else{[tx,tz]=j.to;if(Math.hypot(tx-g.x,tz-g.z)<1||j.t>40){res.stone+=6;go('go')}}
+ else if(j.s==='pick'){tx=g.x;tz=g.z;p.g.rotation.y=Math.PI;if(j.t>8){j.to=storeFor(b.x,b.z,['warehouse'])||b;go('cart')}}
+ else{[tx,tz]=doorOf(j.to);const done=Math.hypot(tx-g.x,tz-g.z)<1;[tx,tz]=aroundCastle(g,j.to,tx,tz);if(done||j.t>40){res.stone+=6;go('go')}}
  p.inside=j.s==='pick';p.atWork=p.inside;p.phase=p.inside?'inside':'outside';p.currentTarget=null;p.g.visible=true;
  hold(p,'pick',j.s==='pick',a=>{p.rig.armR.add(a);part(a,box(.06,.06,.8),0x8b6038,0,-.48,.3);part(a,box(.5,.09,.09),0x5a6066,0,-.48,.68)});
  hold(p,'cart',j.s==='cart',a=>{p.g.add(a);part(a,box(.9,.35,.75),0x765034,0,.6,.95);for(const x of[-.52,.52]){const w=part(a,new THREE.CylinderGeometry(.27,.27,.1,12),0x3a2a1c,x,.29,.95);w.rotation.z=Math.PI/2}for(const x of[-.3,.3])part(a,box(.06,.06,.6),0x5b3b27,x,.75,.4);for(const [x,z] of[[-.2,.85],[.2,1.05],[0,.8]])part(a,new THREE.DodecahedronGeometry(.22),0x9a9da0,x,.86,z)});
@@ -261,15 +261,15 @@ function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed
  const d=c=>Math.hypot(c.x-p.g.position.x,c.z-p.g.position.z),near=t=>builds.filter(b=>b.type===t).sort((a,b)=>d(a)-d(b))[0];
  const taken=c=>new Set(people.filter(q=>q.eat&&q.eat.c===c).map(q=>q.eat.seat));
  const free=c=>{const t=taken(c);let n=0;while(t.has(n))n++;return n};
- let c=near('canteen');if(c&&(d(c)>80||free(c)>7))c=null;c=c||near('barn')||p.home;
+ let c=near('canteen');if(c&&(d(c)>80||free(c)>7))c=null;c=c||near('barn')||near('townhall')||p.home;
  if(!c){res.food=Math.max(0,res.food-MEAL);p.hunger=0;return}
  p.eat={c,seat:free(c),t:0,walk:0,sit:false}}
 function eating(p,dt){const e=p.eat,g=p.g.position,table=e.c.type==='canteen';
- const store=e.c.type==='barn',tx=table?e.c.x-1.5+(e.seat%4):e.c.x+(store?-1.6-(e.seat%3)*.7:(e.seat%3-1)*.9),tz=table?e.c.z+(e.seat<4?1.65:.25):e.c.z+3.2;e.walk+=dt;
+ const store=e.c.type==='barn'||e.c.type==='townhall',tx=table?e.c.x-1.5+(e.seat%4):e.c.x+(store?-1.6-(e.seat%3)*.7:(e.seat%3-1)*.9),tz=table?e.c.z+(e.seat<4?1.65:.25):e.c.z+(e.c.type==='townhall'?6.2:3.2);e.walk+=dt;
  if(!e.sit&&e.walk>40){g.x=tx;g.z=tz}e.sit=e.sit||Math.hypot(tx-g.x,tz-g.z)<.6-(table?.25:0);
  if(e.sit){e.t+=dt;if(!table&&!p.bread){p.bread=new THREE.Group();p.g.add(p.bread);part(p.bread,new THREE.SphereGeometry(.17,10,8),0xd99a45,0,1.05,.4).scale.set(1.4,.8,.8)}
   if(e.t>(table?7:3)){if(res.food>=1){res.food=Math.max(0,res.food-MEAL);p.hunger=0;if(table)p.fed=60}else p.hunger=60;p.eat=null;if(p.bread)p.bread.visible=false}}
- p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;return[tx,tz]}
+ p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;return e.sit?[tx,tz]:aroundCastle(g,e.c,tx,tz)}
 let animDt=0;
 function updateAnimals(t){for(const b of builds)for(const a of b.g.userData.animals||[]){if(b.type==='cowpen'){roam(b,a,animDt);continue}const s=t*.00025*a.speed+a.i*1.7,x=Math.sin(s)*1.8+Math.sin(s*2.3+a.i)*.4,z=.4+Math.cos(s*1.3+a.i)*1.3;
   const dx=x-a.g.position.x,dz=z-a.g.position.z;if(dx*dx+dz*dz>1e-7)a.g.rotation.y=Math.atan2(dx,dz);a.g.position.set(x,.08,z)}}
@@ -313,8 +313,8 @@ function hunter(p,dt){const b=p.work,g=p.g.position;if(!p.hn||p.hn.b!==b)p.hn={b
  else if(j.s==='shot'){const a=j.a.g.position,k=Math.min(1,j.t/.35);tx=g.x;tz=g.z;j.arrow.position.set(j.from[0]+(a.x-j.from[0])*k,j.from[1]+(a.y+.6-j.from[1])*k,j.from[2]+(a.z-j.from[2])*k);j.arrow.lookAt(a.x,a.y+.6,a.z);
   if(k>=1){scene.remove(j.arrow);j.arrow=null;j.a.dead=.01;go('fetch')}}
  else if(j.s==='fetch'){const a=j.a.g.position;tx=a.x;tz=a.z;if(Math.hypot(tx-g.x,tz-g.z)<1.2||j.t>15){j.kind=j.a.kind;j.a=null;go('carry')}}
- else{const d=c=>Math.hypot(c.x-b.x,c.z-b.z),barn=builds.filter(q=>q.type==='barn').sort((x,y)=>d(x)-d(y))[0],to=barn&&d(barn)<=60?barn:b;tx=to.x;tz=to.z+3.4;
-  if(Math.hypot(tx-g.x,tz-g.z)<1.2||j.t>90){res.food+=WILD[j.kind].food;go('seek')}}
+ else{const to=storeFor(b.x,b.z,['barn'])||b;[tx,tz]=doorOf(to);[tx,tz]=aroundCastle(g,to,tx,tz);
+  if(Math.hypot(doorOf(to)[0]-g.x,doorOf(to)[1]-g.z)<1.2||j.t>90){res.food+=WILD[j.kind].food;go('seek')}}
  p.atWork=true;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
  hold(p,'bow',j.s!=='carry',a=>{p.g.add(a);const arc=part(a,new THREE.TorusGeometry(.45,.03,5,14,Math.PI),0x6b4526,.32,1.1,.28);arc.rotation.set(0,Math.PI/2,-Math.PI/2);part(a,box(.012,.9,.012),0xeeeeee,.32,1.1,.28)});
  hold(p,'game',j.s==='carry',a=>{p.g.add(a);const m=part(a,new THREE.SphereGeometry(.26,9,7),0x8a6440,0,1.6,-.1);m.scale.set(1.9,.8,.9)});
@@ -358,7 +358,7 @@ function note(b){const n=v=>(res[v]||0)|0,cap=weaponCap();
  if(b.type==='bowyer')return n('bow')>=cap?'Склад луков полон ('+cap+')':res.wood<.5?'Нет дерева':'Делает луки: 4🪵 = 1🏹. В запасе '+n('bow');
  if(b.type==='barracks'){const l=workersOf(b),a=b.crop==='arch',arm=l.filter(p=>p.arm).length;return (a?'Лучники':'Мечники')+': вооружены '+arm+' из '+l.length+(arm<l.length?(a?' · нужны луки (Лучная мастерская)':' · нужны мечи (Оружейная)'):'')+(builds.some(q=>q.type==='townhall')?'':' · постройте Ратушу, чтобы охранять короля')}
  if(b.type==='hunter'&&workersOf(b).some(p=>!p.arm))return 'Не хватает луков: постройте Лучную мастерскую';
- if(b.type==='townhall'){const l=workersOf(b),a=archersOf(b),arm=l.filter(p=>p.arm).length;return l.length?'Гарнизон: '+a+' на стенах, '+(l.length-a)+' у ворот · вооружены '+arm+' из '+l.length+(arm<l.length?' · нужны луки и мечи':''):'Замок без охраны! Добавьте людей кнопкой +'}
+ if(b.type==='townhall'){const l=workersOf(b),a=archersOf(b),arm=l.filter(p=>p.arm).length,depot=[['warehouse','склада'],['barn','амбара']].filter(([t])=>!builds.some(q=>q.type===t)).map(q=>q[1]);return (depot.length?'Сюда несут добытое, пока нет '+depot.join(' и ')+'. ':'')+(l.length?'Гарнизон: '+a+' на стенах, '+(l.length-a)+' у ворот · вооружены '+arm+' из '+l.length+(arm<l.length?' · нужны луки и мечи':''):'Замок без охраны! Добавьте людей кнопкой +')}
  if(b.type==='tower'){const l=workersOf(b);return l.some(p=>!p.arm)?'Лучникам нужны луки (Лучная мастерская или Рынок)':l.length?'Лучники на башне стреляют дальше всех':'Добавьте лучников кнопкой +'}
  return ''}
 const felledTrees=[];
@@ -372,9 +372,13 @@ function updateForest(dt){for(const p of people){const j=p.lj;if(j&&j.fall){fell
   else if(!f.down){f.down=true;setTree(f.i,0,false);const [x,h,z,k]=trees[f.i];f.stump=new THREE.Group();f.stump.position.set(x,h,z);scene.add(f.stump);part(f.stump,new THREE.CylinderGeometry(.4*k,.46*k,.4,8),0x8a6238,0,.2,0)}
   else if(f.t>90){scene.remove(f.stump);setTree(f.i,0,true);felled.delete(f.i);felledTrees.splice(n,1)}}}
 const HAUL={coop:'barn',sheep:'barn',fisher:'barn',plot:'barn',lumber:'warehouse',quarry:'warehouse',mill:'barn',bakery:'barn',cowpen:'dairy',dairy:'barn',mine:'warehouse'};
+// вход склада; у замка перед воротами
+const doorOf=c=>[c.x,c.z+(c.type==='townhall'?6.2:3.4)];
+// замок большой: если идём сзади, сначала обходим его сбоку
+const aroundCastle=(g,c,tx,tz)=>c.type==='townhall'&&g.z<c.z+5.4&&Math.abs(g.x-c.x)<12?[c.x+(g.x<c.x?-7:7),c.z+6.6]:[tx,tz];
+function storeFor(x,z,types){for(const t of types){const d=b=>Math.hypot(b.x-x,b.z-z),c=builds.filter(b=>b.type===t).sort((a,b)=>d(a)-d(b))[0];if(c&&d(c)<=60)return c}return builds.find(b=>b.type==='townhall')}
 function startHaul(p){const from=p.work,want=HAUL[from.type];if(!want)return;
- const near=t=>builds.filter(b=>b.type===t).map(b=>[Math.hypot(b.x-from.x,b.z-from.z),b]).sort((a,b)=>a[0]-b[0])[0];
- const to=near(want)||near(want==='barn'?'warehouse':'barn');if(!to||to[0]>60)return;
+ const to=storeFor(from.x,from.z,want==='dairy'?['dairy','barn']:[want]);if(!to)return;
  if(p.item)p.g.remove(p.item);p.item=new THREE.Group();p.g.add(p.item);
  if(from.type==='lumber')for(let i=0;i<3;i++)part(p.item,box(.24,.07,1.5),i%2?0xc99a5e:0xb88a52,.3,1.5+i*.08,0);
  else if(from.type==='quarry')part(p.item,new THREE.DodecahedronGeometry(.25),0x9a9da0,0,1.02,.42);
@@ -382,7 +386,7 @@ function startHaul(p){const from=p.work,want=HAUL[from.type];if(!want)return;
  else if(from.type==='cowpen'){const can=part(p.item,new THREE.CylinderGeometry(.22,.25,.48,12),0xe6e8df,0,1.05,.35);can.rotation.z=.08;part(p.item,new THREE.TorusGeometry(.23,.035,6,12),0x777e84,0,1.05,.35).rotation.x=Math.PI/2;part(p.item,new THREE.BoxGeometry(.12,.12,.12),0x777e84,0,1.34,.35)}
  else if(from.type==='dairy'){part(p.item,new THREE.BoxGeometry(.55,.38,.42),0xe7d8b2,0,1.08,.35);part(p.item,new THREE.BoxGeometry(.58,.08,.44),0x9b7047,0,1.3,.35)}
  else{const sack=part(p.item,new THREE.SphereGeometry(.27,10,8),from.type==='mill'?0xe8dfc8:from.type==='coop'?0xf6efd8:from.type==='sheep'?0xffffff:from.type==='fisher'?0x7fa9b8:from.type==='plot'?({potato:0x9a7748,carrot:0xe0802e}[from.crop]||0xd9b24a):0xc08a4a,0,1.08,.4);sack.scale.y=1.2}
- p.haul={to:to[1],t:0}}
+ p.haul={to,t:0}}
 function yard(g){part(g,box(5.6,.1,4.6),0xa58a5a,0,.05,0);
  for(const z of[-2.3,2.3])for(const y of[.4,.7])part(g,box(z>0?1.9:5.6,.08,.08),0x8a6038,z>0?-1.85:0,y,z),z>0&&part(g,box(1.9,.08,.08),0x8a6038,1.85,y,z);
  for(const x of[-2.8,2.8])for(const y of[.4,.7])part(g,box(.08,.08,4.6),0x8a6038,x,y,0);
@@ -1191,7 +1195,7 @@ function moveTo(x,z){const b=movingB;if(!b||!builds.includes(b))return choose(nu
  for(const p of people){if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}if(p.home===b){p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}}
  movingB=null;save();ui();choose(null,'Перенесено: '+TYPES[b.type].n)}
 const refund=b=>[Math.floor(TYPES[b.type].w/2),Math.floor((TYPES[b.type].st||0)/2)];
-function demolish(b){const i=builds.indexOf(b);if(i<0)return;const [w,st]=refund(b);
+function demolish(b){const i=builds.indexOf(b);if(i<0||b.type==='townhall')return;const [w,st]=refund(b);
  for(const p of people){if(p.work===b)setWork(p,null);if(p.home===b){p.home=null;p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}}
  builds.splice(i,1);scene.remove(b.g);res.wood+=w;res.stone+=st;assign();save();ui();showStaff(false);say('Снесено: '+TYPES[b.type].n+' · вернулось 🪵'+w+(st?' 🪨'+st:''))}
 function place(type,x,z,free,crop){const T=TYPES[type],h=H(x,z);
@@ -1270,7 +1274,7 @@ function renderStaff(force){const open=staff.style.display!=='none';if(panelB&&!
 up.onclick=()=>{const cost=20+(b.level||1)*15;if(res.wood<cost)return say('Для улучшения нужно '+cost+' дерева');res.wood-=cost;b.level=(b.level||1)+1;save();ui();say('Улучшено до уровня '+b.level)};
 line.appendChild(up);
 const del=document.createElement('button'),label='🗑 Снести (вернётся 🪵'+w+(st?' 🪨'+st:'')+')',armed=()=>armedB===b&&Date.now()<armedUntil;
-    del.textContent=armed()?'Точно снести? Нажмите ещё раз':label;del.onclick=()=>{if(armed()){armedB=null;return demolish(b)}armedB=b;armedUntil=Date.now()+5000;del.textContent='Точно снести? Нажмите ещё раз';setTimeout(()=>{if(del.isConnected)del.textContent=label},5000)};line.appendChild(del)}
+    del.textContent=armed()?'Точно снести? Нажмите ещё раз':label;del.onclick=()=>{if(armed()){armedB=null;return demolish(b)}armedB=b;armedUntil=Date.now()+5000;del.textContent='Точно снести? Нажмите ещё раз';setTimeout(()=>{if(del.isConnected)del.textContent=label},5000)};line.appendChild(del);if(b.type==='townhall')del.remove()}
   if(!jobs.length&&!panelB)staff.insertAdjacentHTML('beforeend','<div class="row"><small>Пока негде работать: постройте поле, лесопилку или мельницу</small></div>');
   staff.scrollTop=top}
 function showStaff(on,b=null){panelB=b;staff.style.display=on?'block':'none';$('info').style.display=on?'none':'block';if(on){const m=$('menu');if(m)m.style.display='none';renderStaff(true)}}
@@ -1319,7 +1323,7 @@ btn(menu,'🔨 Крафт',()=>{
   }
   document.body.appendChild(box);
 });
-for(const k in TYPES){const t=TYPES[k];btn(menu,`<b>${ICONS[k]||''} ${t.n}</b><small>🪵${t.w}${t.st?' 🪨'+t.st:''}</small>`,()=>choose(k,t.n+': коснитесь земли, чтобы построить'))}
+for(const k in TYPES){if(k==='townhall')continue;const t=TYPES[k];btn(menu,`<b>${ICONS[k]||''} ${t.n}</b><small>🪵${t.w}${t.st?' 🪨'+t.st:''}</small>`,()=>choose(k,t.n+': коснитесь земли, чтобы построить'))}
 btn(menu,'<b>🧱 Стена</b><small>🪨2 за участок</small>',()=>choose('wall','Стена: коснитесь начала, потом конца'));
 btn(menu,'<b>🚪 Ворота</b><small>🪵15, на стене</small>',()=>choose('gate','Коснитесь участка стены: там будут ворота'));
 btn(menu,'<b>✖ Снести стену</b>',()=>choose('unwall','Коснитесь участка стены'));
@@ -1458,7 +1462,7 @@ const banner=document.createElement('div');banner.className='p';banner.style.css
 // смена дней, расписание набегов, лечение раненых
 function updateDays(dt){if(prevClock!==null&&clock<prevClock-.2){dayN++;warned=false}prevClock=clock;
   for(const p of people){if(p.wounded>0)p.wounded-=dt;if(!raid&&p.hp<100)p.hp=Math.min(100,p.hp+dt*3)}
-  const ready=castle()||builds.some(b=>b.type==='barracks');
+  const ready=builds.some(b=>b.type==='barracks')||(castle()&&workersOf(castle()).length>0);
   if(!raid&&ready&&dayN>=nextRaid){if(clock>.72&&clock<.85&&!warned){warned=true;sfx('horn');say('Дозорные видят костры в лесу: ночью будет набег. Проверьте стены и стражу!')}
     if(clock>=.85&&speed>0){if(speed>1)setSpeed(1);startRaid()}}}
 
@@ -1533,7 +1537,11 @@ function updateSound(day){if(!ac||!soundOn)return;const d=Math.abs(look.z-river(
 const soundBtn=btn(speedBar,soundOn?'🔊':'🔇',()=>{soundOn=!soundOn;soundBtn.innerHTML=soundOn?'🔊':'🔇';try{localStorage.setItem('astrion-sound',soundOn?'1':'0')}catch(e){}if(soundOn)audioStart();else if(ac)ac.suspend()});soundBtn.className='speed';
 function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,paths,warm:people.map(p=>p.warm?1:0),arm:people.map(p=>p.arm||0),walls:walls.map(w=>[...w.a,...w.b,Math.round(w.hp),w.gate]),dayN,nextRaid,seasonShift,raid_no,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want,b.arch])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[4],gate:a[5]}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('house',-8,-4,true);for(let i=0;i<4;i++)addPerson()}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3]));for(let i=0;i<data.n;i++)addPerson();builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[4],gate:a[5]}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('townhall',0,-14,true);place('house',-15,4,true);for(let i=0;i<4;i++)addPerson();say('Это ваш замок. Всё добытое несут сюда, пока нет склада и амбара')}
+// старым деревням замок ставится бесплатно на свободном месте
+if(!builds.some(b=>b.type==='townhall')){let spot=null;for(let r=0;r<=100&&!spot;r+=4)for(let a=0;a<24&&!spot;a++){const x=Math.sin(a*Math.PI/12)*r,z=-Math.cos(a*Math.PI/12)*r;if(!spotError('townhall',x,z))spot=[x,z]}
+  place('townhall',...(spot||[0,-40]),true);say('У деревни теперь есть замок: всё добытое несут туда, пока нет склада и амбара')}
+for(const b of builds)if(b.type==='townhall'&&(!data||!data.b.some(q=>q[0]==='townhall'))){b.want=0;b.arch=0}
 assign();ui();roads();spawnWild();buildWalls();
 // камера
 const look=new V(0,7,0);let yaw=.6,dist=75,pitch=.8;
@@ -1608,8 +1616,8 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
   }else if(p.eat){
    [tx,tz]=eating(p,dt);
   }else if(p.haul){
-   p.atWork=false;p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.haul.t+=dt;tx=p.haul.to.x;tz=p.haul.to.z+3.4;
-   if(Math.hypot(tx-g.x,tz-g.z)<1.2||p.haul.t>30){p.item.visible=false;p.haul=null}
+   p.atWork=false;p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.haul.t+=dt;[tx,tz]=doorOf(p.haul.to);[tx,tz]=aroundCastle(g,p.haul.to,tx,tz);
+   if(Math.hypot(tx-g.x,tz-g.z)<1.2||p.haul.t>45){p.item.visible=false;p.haul=null}
   }else if(p.work?.type==='lumber'){
    [tx,tz]=lumberjack(p,wdt);
   }else if(p.work?.type==='quarry'){
@@ -1675,7 +1683,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
     if(!doorway&&!farmWorkArea&&p.work?.type!=='fisher'&&(h<1.6||Math.abs(h-oldH)>.65))return true;
     const skipColl=(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10||['hunter','mine','barracks','townhall','tower'].includes(p.work?.type);
     if(!skipColl)for(const b of builds){
-     if(b===target||b===p.eat?.c||(p.eat&&b===p.work))continue;
+     if(b===target||b===p.haul?.to||b===p.qm?.to||b===p.eat?.c||(p.eat&&b===p.work))continue;
      const col=TYPES[b.type].col,rx=col?col[0]:b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?3.4:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
      const rz=col?col[1]:b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?2.8:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
      if(rx<=0||rz<=0)continue;
