@@ -51,9 +51,9 @@ function updateGhost(x,z){
 
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,1,900);
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;document.body.appendChild(R.domElement);
-const hemi=new THREE.HemisphereLight(0xd4e8ff,0x6b7c4e,2.4);
+const hemi=new THREE.HemisphereLight(0xd9e0ea,0x6e6238,2.6);
 const amb=new THREE.AmbientLight(0x9aa8b8,0.45);
-const sun=new THREE.DirectionalLight(0xffe8c0,1.8);
+const sun=new THREE.DirectionalLight(0xffdca0,2.1);
 sun.castShadow=true;
 sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048);
 sun.shadow.bias=-0.0004;
@@ -71,7 +71,7 @@ function H(x,z){let h=6+Math.sin(x*.031)*3+Math.cos(z*.027)*3+Math.sin((x+z)*.07
 const tg=new THREE.PlaneGeometry(600,600,220,220);tg.rotateX(-Math.PI/2);
 const pos=tg.attributes.position,col=[],C=new THREE.Color();
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=H(x,z);pos.setY(i,h);
- C.set(h<1.6?0xbfae7a:h<14?0x5f8a42:h<24?0x776f5e:0xeef3f8);C.offsetHSL(0,0,(Math.sin(x*.9)*Math.cos(z*.7))*.025);col.push(C.r,C.g,C.b)}
+ C.set(h<1.6?0xbfae7a:h<14?0x6a8438:h<24?0x776f5e:0xeef3f8);C.offsetHSL(0,0,(Math.sin(x*.9)*Math.cos(z*.7))*.025);col.push(C.r,C.g,C.b)}
 tg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));tg.computeVertexNormals();
 const mat=o=>new THREE.MeshStandardMaterial({roughness:.9,...o});
 const ground=new THREE.Mesh(tg,mat({vertexColors:true}));ground.receiveShadow=true;scene.add(ground);
@@ -260,7 +260,7 @@ function dress(p){p.warm=true;const a=new THREE.Group();p.g.add(a);part(a,new TH
 const MEAL=5;
 function consumeMeal(){const order=['fish','meat','cheese','milk','potato','carrot','food'];const total=order.reduce((n,k)=>n+(res[k]||0),0);if(total<MEAL)return false;let left=MEAL;for(const k of order){if(left<=0)break;const n=Math.min(left,Math.floor((res[k]||0)*100)/100);res[k]=Math.max(0,(res[k]||0)-n);left-=n;}return left<.001}
 // проголодавшийся идёт за едой: в столовую, иначе к амбару, иначе домой
-function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt;p.fed=Math.max(0,(p.fed||0)-dt);
+function hunger(p,dt){p.hunger??=p.age*2%60;p.hunger+=dt*RATIONS[ration][1];p.fed=Math.max(0,(p.fed||0)-dt);
  if(p.eat&&!builds.includes(p.eat.c))p.eat=null;
  if(p.bread)p.bread.visible=!!p.eat?.sit&&builds.includes(p.eat.c)&&p.eat.c.type!=='canteen';
  if(p.eat||p.hunger<90||p.haul||p.phase!=='outside'||p.lj?.s==='bring'||p.lj?.s==='saw'||p.qm?.s==='cart'||['aim','shot','fetch','carry'].includes(p.hn?.s)||(!res.food&&!['fish','meat','cheese','milk','potato','carrot'].some(k=>(res[k]||0)>=1)))return;
@@ -407,6 +407,7 @@ function updateArmy(){for(const p of people){const w=p.work,sol=!!FIGHT[w?.type]
   if(need&&!p.arm&&res[need]>=1){res[need]-=1;p.arm=need}
   if(!sol&&!p.squad)p.sol=null;
   if(p.mpick&&(w?.type!=='mine'||p.haul))p.mpick.visible=false;
+  if(p.rig?.hat)p.rig.hat.visible=!sol;
   hold(p,'helm',sol,a=>{p.g.add(a);part(a,new THREE.SphereGeometry(.235,14,8,0,Math.PI*2,0,Math.PI/2),0x9aa3ab,0,1.76,0);part(a,box(.05,.14,.06),0x9aa3ab,0,1.74,.26);part(a,box(.42,.52,.05),0x2f4fa8,0,1.12,.2);part(a,box(.14,.14,.03),0xe1b76e,0,1.2,.23)});
   hold(p,'sword',sol&&p.arm==='sword',a=>{p.rig.armR.add(a);part(a,box(.05,.09,.85),0xd5dce3,0,-.5,.52);part(a,box(.26,.08,.06),0xd3b36b,0,-.5,.1)});
   hold(p,'shield',sol&&p.arm==='sword',a=>{p.rig.armL.add(a);part(a,new THREE.CylinderGeometry(.3,.3,.07,16),0x2f4fa8,-.14,-.34,.08).rotation.z=Math.PI/2;part(a,new THREE.SphereGeometry(.08,8,6),0xe1b76e,-.19,-.34,.08)});
@@ -821,8 +822,8 @@ const TYPES={
   g.userData.bucket=rope;
  }},
  forge:{n:'Кузница',w:40,st:20,job:'Кузнец',col:[3,2],make:g=>{
-  const wood=0x6b4a2c,dark=0x49301f,stone=0x9a948a,brick=0xa5503a,iron=0x3f444b;
-  part(g,box(6,.18,5),0x8d877c,0,.09,.1);
+  const wood=0x6b4a2c,dark=0x49301f,stone=0x867a64,brick=0xa5503a,iron=0x3f444b;
+  part(g,box(6,.18,5),0x7c715d,0,.09,.1);
   // каменная задняя стена, боковая стенка и столбы навеса
   part(g,box(5.4,2.4,.35),stone,0,1.38,-2.05);part(g,box(.35,1.1,2.2),stone,-2.52,.73,-1);
   for(const x of[-2.55,2.55]){part(g,box(.24,2.7,.24),wood,x,1.5,.55);part(g,box(.24,2.7,.24),wood,x,2.0,-2.05)}
@@ -945,9 +946,9 @@ const TYPES={
  armory:{n:'Оружейная',w:35,st:20,job:'Оружейник',col:[2.8,1.8],make:g=>{
   part(g,box(5,.16,4.4),0x77736c,0,.08,.3);
   const h=new THREE.Group();h.position.z=-.5;g.add(h);
-  part(h,box(4,2.3,2.8),0x8d877c,0,1.3,0);
+  part(h,box(4,2.3,2.8),0x7c715d,0,1.3,0);
   for(let i=0;i<14;i++)part(h,box(.55,.3,.06),i%2?0xa9a397:0x716e68,-1.7+(i%7)*.57+(i>6?.2:0),.55+(i>6?1.45:0),1.41);
-  gableRoof(h,2,2.45,[0x4d5560,0x5a636f,0x434a54],0x8d877c,0x3c332c);
+  gableRoof(h,2,2.45,[0x4d5560,0x5a636f,0x434a54],0x7c715d,0x3c332c);
   part(h,box(.6,1.9,.6),0x5d5a55,1.2,3.6,-.5);
   const d=new THREE.Group();d.name='astrion_door';d.position.set(-.5,0,.93);g.add(d);part(d,box(1,1.65,.1),0x4a3020,.5,.98,0);
   part(g,box(.7,.5,.5),0x4a3020,1.5,.4,1.7);part(g,box(1,.22,.4),0x3b3f45,1.5,.76,1.7);
@@ -984,8 +985,8 @@ const TYPES={
  }},
  townhall:{n:'Замок',w:80,st:60,job:'Гарнизон',max:14,col:[5.8,5.2],gw:12,gd:11,make:g=>{
   const lvl=g.userData.level||2;if(lvl===1)return fortMake(g);
-  const stone=0x9c968a,light=0xb9b2a4,dark=0x6d685f,gold=0xe8bd4a,red=0x9c2f2a,wood=0x5a3b24;
-  part(g,box(11.4,.4,10.4),0x857f74,0,.2,0);
+  const stone=0x877b66,light=0x9f927a,dark=0x574f41,gold=0xe8bd4a,red=0x9c2f2a,wood=0x5a3b24;
+  part(g,box(11.4,.4,10.4),0x6c6452,0,.2,0);
   const merlons=(x,y,z,len,along)=>{for(let i=0;i<=len/1.1;i++){const o=-len/2+i*1.1;part(g,box(along?.6:.35,.55,along?.35:.6),light,x+(along?o:0),y,z+(along?0:o))}};
   // крепостные стены с боевым ходом
   part(g,box(8.8,3.6,1),stone,0,2.2,-4);for(const x of[-4.4,4.4])part(g,box(1,3.6,8),stone,x,2.2,0);
@@ -1000,7 +1001,9 @@ const TYPES={
     for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;part(g,box(.42,.55,.3),light,x+Math.sin(a)*1.32,6.6,z+Math.cos(a)*1.32).rotation.y=a}
     for(const y of[2.4,4.3])part(g,box(.18,.65,.1),0x2a2724,x,y,z+(z>0?1.36:-1.36))}
   // донжон
-  part(g,box(5,6.8,4),light,0,3.8,-1.4);part(g,box(5.4,.35,4.4),dark,0,7.35,-1.4);
+  part(g,box(5,6.8,4),0x928671,0,3.8,-1.4);for(let y=1.2;y<7;y+=1.15)part(g,box(5.06,.08,4.06),dark,0,y,-1.4);for(const x of[-2.45,2.45])part(g,box(.5,6.8,.5),light,x,3.8,.55);
+  for(const x of[-2.9,2.9])part(g,box(.1,.8,.1),0x2a2018,x,2.4,4.52);for(let y=1.3;y<3.9;y+=.85){part(g,box(8.86,.07,1.04),dark,0,y,-4);for(const x of[-4.4,4.4])part(g,box(1.04,.07,8),dark,x,y,0);for(const x of[-2.75,2.75])part(g,box(3.34,.07,1.04),dark,x,y,4)}
+  part(g,box(5.4,.35,4.4),dark,0,7.35,-1.4);
   merlons(0,7.8,.65,4.4,true);merlons(0,7.8,-3.45,4.4,true);merlons(-2.55,7.8,-1.4,3.3,false);merlons(2.55,7.8,-1.4,3.3,false);
   part(g,new THREE.ConeGeometry(2,2,4),red,0,8.5,-1.4).rotation.y=Math.PI/4;
   for(const x of[-1.7,1.7])for(const y of[4.9,6.3])part(g,box(.42,.75,.1),0xffd98a,x,y,.62);
@@ -1076,7 +1079,7 @@ const TYPES={
   g.userData.animals=cows;part(g,box(.45,.32,.12),0x3b3429,0,2.85,3.12);part(g,new THREE.SphereGeometry(.13,10,8),0xffd98a,0,2.85,3.2);
  }},
  dairy:{n:'Молочный завод',w:55,st:18,job:'Молочник',make:g=>{
-  const wood=0x6b4a2c,stone=0x9a948a,white=0xf4efe2,blue=0x3f7fb8,cheese=0xf2c14e,steel=0xcfd8dd;
+  const wood=0x6b4a2c,stone=0x867a64,white=0xf4efe2,blue=0x3f7fb8,cheese=0xf2c14e,steel=0xcfd8dd;
   part(g,box(7.4,.2,5.8),0xa99e88,0,.1,.2);
   // сыроварня: белые стены в деревянном каркасе
   const h=new THREE.Group();h.position.set(-.9,0,-.9);g.add(h);
@@ -1114,152 +1117,125 @@ const TYPES={
   for(const y of[.6,1.1]){for(const x of[-3.5,3.5])part(g,box(.09,.1,3.5),wood,x,y,1.05);for(const x of[-2.3,2.3])part(g,box(2.4,.1,.09),wood,x,y,2.8)}
   for(const x of[-3.5,-1.15,1.15,3.5])part(g,box(.17,1.3,.17),dark,x,.65,2.8);part(g,box(1.6,.6,.9),0xd9b45a,-2.4,.4,-1.9);part(g,box(1.4,.3,.5),0x6b4a2c,2,.4,-1.9);
   g.userData.animals=[0,1,2].map(i=>{const a=critter('horse',i);g.add(a);a.position.set((i-1)*2,.14,.5+(i%2));return{g:a,i,speed:.5,rect:[-2.4,2.4,-.4,1.9]}})}},
- tavern:{n:'Таверна',w:50,st:20,col:[3.2,2.5],make:g=>{part(g,box(5.6,.3,4.2),0x8d877c,0,.15,0);part(g,box(5,2.6,3.6),0xb98a55,0,1.6,0);
-  for(const x of[-2.5,-.85,.85,2.5])part(g,box(.18,2.6,.14),0x5a3b24,x,1.6,1.82);part(g,box(5.1,.18,3.7),0x5a3b24,0,2.9,0);
-  part(g,box(1.1,1.8,.12),0x4c3020,0,1.2,1.83);for(const x of[-1.7,1.7])part(g,box(.8,.8,.1),0xffd98a,x,1.75,1.83);
-  gableRoof(g,2.6,2.95,[0x8c3a30,0x9e4638,0xad5242],0xb98a55,0x5a3b24);part(g,box(.6,1.7,.6),0x77736a,1.6,4.2,-.9);
-  part(g,box(.1,.1,1.2),0x33261c,2.2,2.5,2.3);part(g,box(.08,.7,.8),0xd9b45a,2.2,2.05,2.55);
-  for(const x of[-2.2,2]){part(g,new THREE.CylinderGeometry(.38,.34,.75,10),0x7a5232,x,.65,2.55);part(g,new THREE.CylinderGeometry(.4,.4,.08,10),0x33363b,x,.75,2.55)}
-  part(g,box(1.4,.12,.7),0x8b6038,-1,.85,3);part(g,box(.14,.7,.14),0x5a3b24,-1,.45,3)}},
- church:{n:'Церковь',w:60,st:60,col:[3,3],make:g=>{const stone=0xcfc8ba,dark=0x8d877c,roof=0x35517a,gold=0xf2c14e;
-  part(g,box(5,.35,5.6),dark,0,.17,0);part(g,box(4,3,4.4),stone,0,1.85,-.4);gableRoof(g,2.1,3.35,[0x35517a,0x3f5f8c,0x4a6a96],stone,0x2b3f5c);
-  part(g,box(2,5.6,1.8),stone,0,3.1,2);part(g,new THREE.ConeGeometry(1.55,2.6,4),roof,0,7.2,2).rotation.y=Math.PI/4;
-  part(g,box(.12,1,.12),gold,0,9,2);part(g,box(.55,.12,.12),gold,0,9.15,2);part(g,box(1,1.8,.12),0x4c3020,0,1.2,2.93);part(g,new THREE.CylinderGeometry(.42,.42,.1,16),0xffd98a,0,3.6,2.92).rotation.x=Math.PI/2;
-  part(g,box(.6,.9,.12),0x201a16,0,5,2.91);part(g,new THREE.SphereGeometry(.27,10,8),gold,0,4.9,2.8);for(const x of[-2.02,2.02])for(const z of[-1.6,0])part(g,box(.08,1.2,.6),0xffd98a,x,2,z)}},
- catapult:{n:'Башня с катапультой',w:50,st:40,col:[2.2,2.2],make:g=>{const stone=0x958f84,light=0xb4ada0,wood=0x6b4a2c;
-  part(g,box(4,4.4,4),stone,0,2.2,0);for(let y=.8;y<4.2;y+=.85)part(g,box(4.08,.08,4.08),0x77726a,0,y,0);part(g,box(4.6,.35,4.6),light,0,4.55,0);
-  for(let i=-2;i<=2;i+=2)for(const z of[-2.1,2.1]){part(g,box(.7,.7,.4),stone,i*.95,5.05,z);part(g,box(.4,.7,.7),stone,z,5.05,i*.95)}
-  part(g,box(1,1.7,.1),0x3e2a1c,0,.85,2.02);for(const x of[-.75,.75])part(g,box(.2,1.5,.2),wood,x,5.5,.2);part(g,box(1.7,.18,.18),wood,0,6.2,.2);
-  const arm=new THREE.Group();arm.name='arm';arm.position.set(0,5.5,.1);g.add(arm);part(arm,box(.2,.2,3),0x8b6038,0,0,-.6);part(arm,box(.75,.3,.75),0x4a4a4a,0,.1,-2);arm.rotation.x=.5;g.userData.arm=arm}}
+ tavern:{n:'Таверна',w:50,st:20,col:[3.2,2.5],make:g=>{const beam=0x4a2f1c,plaster=0xd2bb8c,wood=0x7a5232,stone=0x776d5a,glow=0xffd98a,u=g.userData;
+  part(g,box(5.2,.5,3.2),stone,0,.25,-.5);part(g,box(4.9,1.75,2.9),plaster,0,1.35,-.5);
+  part(g,box(5.4,.2,3.4),beam,0,2.3,-.5);part(g,box(5.2,1.45,3.2),plaster,0,3.1,-.5);part(g,box(5.4,.16,3.4),beam,0,3.86,-.5);
+  for(const x of[-2.45,-.8,.8,2.45])part(g,box(.17,1.75,.1),beam,x,1.35,.97);
+  for(const x of[-2.6,-1.3,0,1.3,2.6])part(g,box(.15,1.45,.1),beam,x,3.1,1.13);
+  for(const x of[-1.95,1.95])for(const k of[-1,1])part(g,box(.1,1.6,.08),beam,x,3.1,1.12).rotation.z=k*.62;
+  for(const x of[-.65,.65]){part(g,box(.55,.65,.1),glow,x,3.1,1.14);part(g,box(.06,.65,.12),beam,x,3.1,1.16);part(g,box(.55,.06,.12),beam,x,3.1,1.16)}
+  for(const x of[-1.65,1.65]){part(g,box(.85,.8,.1),glow,x,1.45,.98);part(g,box(.07,.8,.12),beam,x,1.45,1);for(const k of[-1,1])part(g,box(.25,.9,.1),0x6a3a26,x+k*.56,1.45,.99)}
+  part(g,box(1.15,1.65,.12),0x2a1a10,0,1.1,.97);part(g,box(.5,1.55,.08),wood,-.55,1.05,1.2).rotation.y=-.9;part(g,box(1.4,.18,.16),beam,0,2,1.02);
+  gableRoof(g,2.7,3.92,[0xa88438,0xbd9848,0x977432],plaster,beam);
+  part(g,box(.75,3.4,.75),stone,2.1,4.3,-1.2);part(g,box(.92,.2,.92),0x625a4a,2.1,6.05,-1.2);
+  u.steam=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0xb9b4ac,transparent:true,opacity:.4,depthWrite:false}));g.add(m);return m});
+  // терраса со столами
+  for(let i=0;i<9;i++)part(g,box(6.1,.14,.33),i%2?0x8a6238:0x7c5731,0,.09,1.2+i*.34);
+  for(const x of[-2.9,2.9]){part(g,box(.16,2.2,.16),beam,x,1.2,3.95);part(g,box(.24,.32,.24),glow,x,2.4,3.95);part(g,new THREE.ConeGeometry(.24,.2,4),0x33261c,x,2.66,3.95).rotation.y=.78}
+  const mug=(x,y,z)=>{part(g,new THREE.CylinderGeometry(.07,.06,.16,8),0xb58a4a,x,y,z);part(g,new THREE.CylinderGeometry(.072,.072,.04,8),0xf4eddc,x,y+.09,z)};
+  for(const x of[-1.65,1.65]){part(g,box(1.7,.1,.75),0x9a7044,x,.86,2.75);for(const k of[-.65,.65])part(g,box(.14,.7,.5),beam,x+k,.48,2.75);
+    for(const k of[-.62,.62]){part(g,box(1.7,.09,.28),wood,x,.55,2.75+k);for(const q of[-.65,.65])part(g,box(.1,.4,.2),beam,x+q,.34,2.75+k)}
+    mug(x-.35,.99,2.65);mug(x+.4,.99,2.85);part(g,new THREE.SphereGeometry(.16,10,8),0xc8893c,x+.05,.99,2.75).scale.set(1.3,.6,1);part(g,new THREE.CylinderGeometry(.2,.22,.04,12),0x8a8f96,x+.05,.93,2.75)}
+  const drink=(a,k)=>{const r=a.userData.rig;part(r.armR,new THREE.CylinderGeometry(.065,.055,.15,8),0xb58a4a,.02,-.52,.08);a.userData.k=k;return a};
+  const seat=(x,z,ry,o,k)=>drink(sit(figure(g,x,.16,z,ry,o)),k);
+  u.patrons=[seat(-2,2.13,0,{tunic:0x7a3a2c,beard:true,hat:'cap'},0),seat(1.4,2.13,0,{tunic:0x4a5a3a,hair:0x1f1a17,hat:'hood'},1),
+    seat(-1.3,3.37,Math.PI,{tunic:0x3f4f66,beard:true,hat:'straw'},2),seat(2,3.37,Math.PI,{tunic:0x8a6a3a,hair:0x9a958c,beard:true},3),
+    seat(-1.15,2.13,0,{female:true,tunic:0x8c3f38,hat:'kerchief'},4),seat(2.15,2.13,0,{tunic:0x5a5048,beard:true,hair:0x7a3e22},5)];
+  u.host=figure(g,0,.16,1.75,0,{female:true,tunic:0x5f6f3a,skirt:0x6a3a2e,apron:0xeadfc6,hair:0x6e4426,hat:'kerchief'});drink(u.host,9);u.host.userData.rig.armR.rotation.x=-1.25;
+  u.bard=figure(g,0,.16,3.5,Math.PI,{tunic:0x7a2f5a,beard:true,hat:'cap',hatColor:0x2f5f4a});{const r=u.bard.userData.rig;part(r.torso,new THREE.SphereGeometry(.2,12,10),0xa8703a,.06,-.08,.25).scale.set(1,1.2,.5);part(r.torso,box(.07,.5,.05),0x5a3b24,-.18,.15,.3).rotation.z=.9;r.armL.rotation.x=-1.1;r.armR.rotation.x=-.8}
+  for(const[x,y,z]of[[-2.7,.55,1.45],[-2.7,1.25,1.45],[-2.15,.55,1.4],[2.75,.55,1.5]]){part(g,new THREE.CylinderGeometry(.33,.33,.7,12),wood,x,y,z);for(const k of[-.22,.22])part(g,new THREE.CylinderGeometry(.345,.345,.06,12),0x33363b,x,y+k,z)}
+  part(g,box(.12,.1,1.1),0x33261c,2.75,2.75,1.6);part(g,box(.09,.75,.75),0x8a5a2e,2.75,2.25,1.9);part(g,new THREE.CylinderGeometry(.19,.17,.36,10),0xe2b23c,2.82,2.22,1.9);part(g,new THREE.CylinderGeometry(.2,.2,.09,10),0xf6efdc,2.82,2.45,1.9)}},
+ church:{n:'Церковь',w:60,st:60,col:[3,3],make:g=>{const stone=0xa49782,dark=0x6c6352,light=0xc4b394,slate=0x454b57,gold=0xf2c14e,glass=0xffd98a,wood=0x4a3020,u=g.userData;
+  part(g,box(5,.3,6),dark,0,.15,-.1);part(g,box(3.6,3,4.2),stone,0,1.75,-.5);for(const y of[1,1.9,2.8])part(g,box(3.66,.06,4.26),dark,0,y,-.5);
+  gableRoof(g,1.95,3.28,[slate,0x505764,0x5b6270],stone,0x2f333c);
+  for(const x of[-1.95,1.95])for(const z of[-2.4,-.8,.8]){part(g,box(.38,2.3,.42),light,x,1.4,z);part(g,box(.38,.6,.42),dark,x,2.7,z).rotation.z=x<0?-.5:.5}
+  for(const x of[-1.82,1.82])for(const z of[-1.6,0]){part(g,box(.08,1.15,.5),glass,x,1.85,z);part(g,new THREE.CylinderGeometry(.25,.25,.08,12),glass,x,2.42,z).rotation.z=Math.PI/2;part(g,box(.1,1.4,.05),dark,x,1.95,z)}
+  part(g,new THREE.CylinderGeometry(1.35,1.35,2.9,12,1,false,Math.PI/2,Math.PI),stone,0,1.75,-2.6);part(g,new THREE.ConeGeometry(1.5,1.3,12),slate,0,3.85,-2.55);
+  part(g,box(2,5.4,1.7),stone,0,3,2);for(const y of[1.4,2.9,4.3])part(g,box(2.08,.1,1.78),light,0,y,2);
+  for(const x of[-.72,.72])for(const z of[1.35,2.65])part(g,box(.5,1.5,.5),stone,x,6.4,z);part(g,box(2.1,.25,1.8),light,0,7.25,2);
+  part(g,new THREE.ConeGeometry(1.5,3,4),slate,0,8.85,2).rotation.y=Math.PI/4;part(g,box(.11,1.1,.11),gold,0,10.8,2);part(g,box(.6,.11,.11),gold,0,11,2);part(g,box(.38,.09,.09),gold,0,10.65,2).rotation.z=.35;
+  const bell=new THREE.Group();bell.position.set(0,6.9,2);g.add(bell);part(bell,new THREE.CylinderGeometry(.18,.42,.6,12),0xc89b3c,0,-.45,0);part(bell,new THREE.SphereGeometry(.1,8,6),0x8a6a24,0,-.82,0);u.bell=bell;
+  part(g,box(1,1.6,.14),wood,0,1.1,2.86);part(g,new THREE.CylinderGeometry(.5,.5,.14,16),wood,0,1.9,2.86).rotation.x=Math.PI/2;part(g,new THREE.TorusGeometry(.6,.1,8,18,Math.PI),light,0,1.9,2.9);
+  for(const x of[-.6,.6])part(g,box(.2,1.6,.2),light,x,1.1,2.9);part(g,new THREE.CylinderGeometry(.38,.38,.1,18),glass,0,3.7,2.88).rotation.x=Math.PI/2;part(g,new THREE.TorusGeometry(.42,.07,8,20),light,0,3.7,2.92);
+  for(let i=0;i<2;i++)part(g,box(1.8-i*.3,.12,.5),light,0,.36+i*.1,3.25-i*.25);
+  for(const[x,z]of[[-2.25,1.9],[-2.25,2.7],[2.25,2.5]]){part(g,box(.1,.65,.1),wood,x,.6,z);part(g,box(.38,.09,.09),wood,x,.76,z);part(g,box(.45,.14,.7),0x6a5a3a,x,.34,z+.4)}
+  // батюшка и прихожане
+  u.priest=figure(g,0,.3,3.6,0,{tunic:0x18161a,pants:0x18161a,robe:true,hair:0x8f8a80,beard:0xa9a49a,longBeard:true});
+  {const r=u.priest.userData.rig;part(r.head,new THREE.CylinderGeometry(.15,.155,.24,14),0x14121a,0,.22,0);part(r.torso,box(.05,.22,.04),gold,0,.03,.2);part(r.torso,box(.15,.045,.045),gold,0,.07,.2);
+    for(const k of[-1,1])part(r.torso,box(.025,.34,.025),0xb08a34,k*.07,.18,.165).rotation.z=k*.45}
+  u.flock=[figure(g,-1.2,.05,4.6,Math.PI+.25,{female:true,tunic:0x4a4a6a,hat:'kerchief',hatColor:0xe6dcc6}),figure(g,1.1,.05,4.75,Math.PI-.2,{tunic:0x6e4a30,beard:true})]}},
+ catapult:{n:'Башня с катапультой',w:50,st:40,col:[2.2,2.2],make:g=>{const stone=0x877b66,light=0x9f927a,dark=0x574f41,wood=0x6b4a2c,iron=0x3a3d42;
+  part(g,new THREE.CylinderGeometry(2.25,2.45,.5,16),dark,0,.25,0);part(g,new THREE.CylinderGeometry(1.8,2.15,4,16),stone,0,2.4,0);
+  for(const y of[1.3,2.2,3.1])part(g,new THREE.CylinderGeometry(2.16-y*.08,2.18-y*.08,.08,16),dark,0,y,0);
+  part(g,new THREE.CylinderGeometry(2.25,1.85,.5,16),light,0,4.6,0);part(g,new THREE.CylinderGeometry(2.05,2.05,.1,16),0x8a6238,0,4.9,0);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;part(g,box(.62,.65,.34),stone,Math.sin(a)*2.08,5.15,Math.cos(a)*2.08).rotation.y=a}
+  part(g,box(.9,1.5,.2),0x3e2a1c,0,1.1,2.08);part(g,new THREE.TorusGeometry(.55,.12,8,14,Math.PI),light,0,1.85,2.12);
+  for(const[x,z,a]of[[-2,0,-Math.PI/2],[2,0,Math.PI/2],[0,-2,Math.PI]])part(g,box(.14,.8,.2),0x231b14,x,2.9,z).rotation.y=a;
+  const turn=new THREE.Group();turn.position.y=4.95;g.add(turn);g.userData.turn=turn;
+  for(const x of[-.65,.65]){part(turn,box(.2,.2,2.6),wood,x,.12,0);for(const k of[-1,1])part(turn,box(.16,1.75,.16),wood,x,.9,k*.42).rotation.x=-k*.46;part(turn,box(.22,.22,.22),iron,x,1.68,0)}
+  part(turn,new THREE.CylinderGeometry(.08,.08,1.7,8),iron,0,1.68,0).rotation.z=Math.PI/2;
+  part(turn,new THREE.CylinderGeometry(.17,.17,1.5,10),0x8a6238,0,.45,-1.15).rotation.z=Math.PI/2;
+  const arm=new THREE.Group();arm.position.set(0,1.68,0);turn.add(arm);arm.rotation.x=-.5;g.userData.arm=arm;
+  part(arm,box(.18,.16,3.6),0x8a6238,0,0,-.9);for(const z of[-2.3,-1.2,.5])part(arm,box(.21,.19,.1),iron,0,0,z);
+  part(arm,box(.06,.55,.06),iron,0,-.25,.85);part(arm,box(.85,.65,.65),wood,0,-.75,.85);for(const y of[-.55,-.95])part(arm,box(.89,.07,.69),iron,0,y,.85);
+  part(arm,new THREE.CylinderGeometry(.22,.12,.18,10),0x5a4030,0,.04,-2.7);
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.27),new THREE.MeshStandardMaterial({color:0x6f6a62,flatShading:true}));rock.position.set(0,.28,-2.7);rock.castShadow=true;arm.add(rock);g.userData.stone=rock;
+  for(const[x,z]of[[1.4,-.5],[1.55,-.05],[1.2,-.1]])part(g,new THREE.DodecahedronGeometry(.23),0x6f6a62,x,5.15,z);
+  g.userData.crew=figure(g,-1.35,4.95,-.7,1.2,{tunic:0x2f4f8a,hat:'cap',hatColor:0x8a8f96,beard:true})}}
 };
 const names=['Мира','Торен','Элин','Бран','Лея','Орин','Кай','Руна','Эрик','Соль'];
 let res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,fish:0,meat:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,milk:0,cheese:0,butter:0},builds=[],people=[],sel=null,cropSel='wheat',clock=.35,speed=1;
+// ---------- человек: общий для жителей, гостей таверны, батюшки, рыбака и разбойников ----------
+const lathe=(pts,n=12)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),n);
+const cyl=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n),ball=(r,a=12,b=10)=>new THREE.SphereGeometry(r,a,b);
+function human(g,o={}){const tunic=o.tunic??0x7a5a3a,pants=o.pants??0x4d4133,skin=o.skin??0xd9a97f,hair=o.hair??0x4a3322,boot=0x3b2a1c,belt=o.belt??0x3a2818;
+  const torso=new THREE.Group();torso.position.y=1.13;g.add(torso);
+  part(torso,lathe(o.female?[[.15,-.22],[.17,-.05],[.22,.14],[.215,.22],[.14,.31],[.065,.35]]:[[.2,-.22],[.185,-.1],[.235,.12],[.255,.22],[.17,.31],[.07,.35]]),tunic,0,0,0).scale.z=.74;
+  if(o.female){part(g,lathe([[.33,.08],[.29,.3],[.22,.65],[.16,.93]],14),o.skirt??tunic,0,0,0).scale.z=.85}
+  else{part(g,lathe([[.27,o.robe?.1:.6],[.22,.82],[.19,.95]],14),tunic,0,0,0).scale.z=.8}
+  part(torso,cyl(.178,.184,.08,12),belt,0,-.17,0).scale.z=.8;
+  if(o.apron!==undefined)part(g,box(.3,.55,.03),o.apron,0,.68,o.female?.245:.205).rotation.x=-.08;
+  part(torso,cyl(.062,.075,.12),skin,0,.38,0);
+  const head=new THREE.Group();head.position.y=1.69;g.add(head);
+  part(head,ball(.16,16,14),skin,0,0,0).scale.set(.9,1.06,.95);
+  part(head,ball(.115),skin,0,-.07,.04).scale.set(.95,.8,.95);
+  part(head,new THREE.ConeGeometry(.028,.085,6),skin,0,-.012,.16).rotation.x=.5;
+  for(const x of[-.055,.055]){part(head,ball(.019,8,6),0x2a1d16,x,.025,.138);part(head,box(.06,.016,.02),hair,x,.062,.142)}
+  part(head,box(.07,.014,.012),0x8a4a40,0,-.068,.147);
+  for(const x of[-.145,.145])part(head,ball(.032,8,6),skin,x,0,0).scale.set(.6,1.2,.9);
+  part(head,new THREE.SphereGeometry(.172,14,10,0,Math.PI*2,0,Math.PI*.46),hair,0,.018,-.012).rotation.x=-.25;
+  part(head,ball(.14),hair,0,-.005,-.055).scale.set(1.06,1.1,.8);
+  if(o.female){part(head,cyl(.1,.06,.34),hair,0,-.18,-.12).rotation.x=.18}
+  if(o.beard){part(head,ball(.095),o.beard===true?hair:o.beard,0,-.125,.085).scale.set(1.15,o.longBeard?1.7:1,.7);part(head,box(.12,.028,.035),o.beard===true?hair:o.beard,0,-.048,.15)}
+  const hat=new THREE.Group();head.add(hat);
+  if(o.hat==='straw'){part(hat,cyl(.3,.32,.03,16),0xc9a85a,0,.11,0);part(hat,cyl(.13,.17,.13,14),0xd4b466,0,.17,0);part(hat,cyl(.172,.174,.035,14),0x6b4a2c,0,.125,0)}
+  else if(o.hat==='hood'){part(hat,new THREE.SphereGeometry(.2,14,12,Math.PI*.8,Math.PI*1.4,0,Math.PI*.75),o.hatColor??tunic,0,.01,-.01);part(hat,cyl(.13,.24,.14,12),o.hatColor??tunic,0,-.23,-.02)}
+  else if(o.hat==='cap'){part(hat,ball(.17,12,8),o.hatColor??0x6a3d2e,0,.105,-.01).scale.set(1.05,.55,1.08);part(hat,box(.18,.03,.11),o.hatColor??0x6a3d2e,0,.09,.16)}
+  else if(o.hat==='kerchief'){part(hat,new THREE.SphereGeometry(.19,14,10,0,Math.PI*2,0,Math.PI*.5),o.hatColor??0xe6dcc6,0,.015,-.015).rotation.x=-.35;part(hat,new THREE.ConeGeometry(.1,.24,6),o.hatColor??0xe6dcc6,0,-.07,-.17).rotation.x=-2.7}
+  const armL=new THREE.Group(),armR=new THREE.Group();
+  for(const [arm,x] of [[armL,-1],[armR,1]]){arm.position.set(x*(o.female?.245:.28),1.36,0);g.add(arm);
+    part(arm,ball(.085,10,8),tunic,-x*.015,-.02,0);part(arm,cyl(.08,.06,.38,9),tunic,x*.012,-.2,0).rotation.z=x*.07;
+    part(arm,cyl(.052,.042,.14,8),skin,x*.025,-.42,.005);part(arm,ball(.05,8,6),skin,x*.028,-.5,.012).scale.set(.8,1.2,1)}
+  const legL=new THREE.Group(),legR=new THREE.Group();
+  for(const [leg,x] of [[legL,-.105],[legR,.105]]){leg.position.set(x,.79,0);g.add(leg);
+    part(leg,cyl(.095,.07,.5,9),pants,0,-.24,0);part(leg,cyl(.082,.07,.27,9),boot,0,-.6,0);part(leg,box(.14,.1,.25),boot,0,-.74,.055)}
+  return{armL,armR,legL,legR,head,torso,hat}}
+function figure(g,x,y,z,ry,o){const a=new THREE.Group();a.position.set(x,y,z);a.rotation.y=ry;g.add(a);a.userData.rig=human(a,o);return a}
+function sit(a){const r=a.userData.rig;r.legL.rotation.x=r.legR.rotation.x=-1.45;a.position.y-=.3;return a}
 function addPerson(){
- const g=new THREE.Group(),i=people.length;
- const clothes=[0x8c3f38,0x2f5f8a,0x7a6a2c,0x5b4580,0x476b52,0x9a6337][i%6];
- const trim=[0xd0b078,0xb8c6ce,0xd5c18e,0xc3b5d7][i%4];
- const skin=[0xd9a97f,0xb97854,0xe2bd98,0x986346,0xc98d69][i%5];
- const hair=[0x392b24,0x765034,0x17191d,0xb18a54,0x51433b][i%5];
- const matc=c=>mat({color:c,roughness:.88});
- const limbGeo=new THREE.CapsuleGeometry(.105,.38,4,8);
- const torso=part(g,new THREE.CapsuleGeometry(.24,.48,5,10),clothes,0,1.13,0);torso.scale.set(1,1,0.72);
- part(g,new THREE.BoxGeometry(.48,.12,.3),trim,0,.91,0);
- part(g,new THREE.CylinderGeometry(.245,.19,.12,10),0x55402b,0,.82,0);
- // Детали одежды: подол туники, швы, ворот, застёжка и поясная сумка
- part(g,new THREE.CylinderGeometry(.235,.245,.045,12),trim,0,.875,0);
- part(g,new THREE.BoxGeometry(.13,.16,.035),0xc5a66b,0,.825,.17);
- part(g,new THREE.BoxGeometry(.115,.19,.12),0x765237,-.19,.79,-.015);
- part(g,new THREE.BoxGeometry(.045,.28,.018),trim,-.105,1.12,.176);
- part(g,new THREE.BoxGeometry(.045,.28,.018),trim,.105,1.12,.176);
- part(g,new THREE.BoxGeometry(.22,.055,.035),trim,0,1.405,.16);
- for(let q=0;q<3;q++)part(g,new THREE.SphereGeometry(.014,7,6),0xd8c18c,0,1.31-q*.085,.19);
- const neck=part(g,new THREE.CylinderGeometry(.075,.09,.13,8),skin,0,1.48,0);
- const head=part(g,new THREE.SphereGeometry(.205,16,14),skin,0,1.69,0);head.scale.set(.88,1.08,.88);
- const face=part(g,new THREE.SphereGeometry(.17,14,12),skin,0,1.68,.105);face.scale.set(.86,1,.72);
- part(g,new THREE.SphereGeometry(.21,14,10,0,Math.PI*2,0,Math.PI*.48),hair,0,1.78,-.012);
- part(g,new THREE.SphereGeometry(.105,12,8),hair,0,1.83,-.13).scale.set(1,.7,1);
- // Пряди и затылочная масса волос, варианты причёски у жителей
- part(g,new THREE.SphereGeometry(.145,12,10),hair,0,1.73,-.135).scale.set(1,1.05,.55);
- if(i%3===0){const knot=part(g,new THREE.SphereGeometry(.065,10,8),hair,0,1.82,-.19);knot.scale.set(.8,1.15,.8)}
- if(i%4===1){const fringe=part(g,new THREE.SphereGeometry(.095,10,8),hair,.075,1.79,.105);fringe.scale.set(1.1,.42,.65)}
- // Детализированное лицо: глазницы, глаза, радужка, блики, брови, нос, губы и уши
- const iris=[0x527b68,0x55718c,0x765238,0x4a4038,0x63805a][i%5];
- for(const x of[-.18,.18]){
-  part(g,new THREE.SphereGeometry(.052,10,8),skin,x,1.675,.075).scale.set(.72,1.05,.72);
- }
- for(const x of[-.075,.075]){
-  const socket=part(g,new THREE.SphereGeometry(.039,12,10),0x795b49,x,1.713,.228);
-  socket.scale.set(1.12,.86,.48);
-  const eye=part(g,new THREE.SphereGeometry(.027,12,10),0xf5eee1,x,1.714,.247);
-  eye.scale.set(1.08,.82,.62);
-  part(g,new THREE.SphereGeometry(.016,12,10),iris,x,1.713,.264);
-  part(g,new THREE.SphereGeometry(.0085,10,8),0x171719,x,1.713,.273);
-  part(g,new THREE.SphereGeometry(.0045,8,8),0xffffff,x-.004,1.721,.279);
-  const brow=part(g,new THREE.BoxGeometry(.083,.018,.025),hair,x,1.762,.235);
-  brow.rotation.z=x<0?-.12:.12;
- }
- // Нос с переносицей и кончиком
- part(g,new THREE.SphereGeometry(.018,10,8),skin,0,1.68,.251).scale.set(.72,1.55,.72);
- part(g,new THREE.SphereGeometry(.021,10,8),skin,0,1.653,.267).scale.set(.92,.72,.72);
- for(const x of[-.012,.012])part(g,new THREE.SphereGeometry(.0045,7,6),0x805744,x,1.649,.282);
- // Естественная линия рта и нижняя губа
- const mouthCurve=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.043,1.615,.251),new THREE.Vector3(-.022,1.609,.263),
-  new THREE.Vector3(0,1.608,.266),new THREE.Vector3(.022,1.609,.263),
-  new THREE.Vector3(.043,1.615,.251)
- ]);
- const mouth=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,10,.006,5,false),mat({color:0x713f3a,roughness:.8}));
- g.add(mouth);
- const lipCurve=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.025,1.598,.255),new THREE.Vector3(0,1.596,.261),
-  new THREE.Vector3(.025,1.598,.255)
- ]);
- g.add(new THREE.Mesh(new THREE.TubeGeometry(lipCurve,8,.004,5,false),mat({color:0xa96d64,roughness:.85})));
- // Небольшие пряди у висков и детализация ушей
- for(const x of[-.17,.17]){
-  part(g,new THREE.SphereGeometry(.045,9,8),hair,x,1.72,.035).scale.set(.65,1.25,.8);
-  part(g,new THREE.SphereGeometry(.012,8,7),0xb87968,x*1.03,1.681,.116);
- }
- const armL=new THREE.Group(),armR=new THREE.Group();
- for(const [arm,x] of [[armL,-.29],[armR,.29]]){
-  arm.position.set(x,1.34,0);g.add(arm);
-  const sleeve=part(arm,limbGeo,clothes,0,-.17,0);sleeve.rotation.z=x<0?-.12:.12;
-  part(arm,new THREE.SphereGeometry(.085,10,8),skin,0,-.4,.015);
-  part(arm,new THREE.CapsuleGeometry(.07,.17,3,7),skin,0,-.39,.015);
-  part(arm,new THREE.CylinderGeometry(.078,.082,.055,9),trim,0,-.31,.015);
-  part(arm,new THREE.SphereGeometry(.067,9,8),skin,0,-.49,.018);
-  part(arm,new THREE.BoxGeometry(.13,.025,.025),trim,0,-.12,.075);
- }
- const legL=new THREE.Group(),legR=new THREE.Group();
- for(const [leg,x] of [[legL,-.12],[legR,.12]]){
-  leg.position.set(x,.79,0);g.add(leg);
-  part(leg,new THREE.CapsuleGeometry(.105,.35,4,8),0x51483e,0,-.2,0);
-  part(leg,new THREE.BoxGeometry(.17,.11,.29),0x49382d,0,-.43,.055);
-  part(leg,new THREE.BoxGeometry(.18,.035,.30),0x282522,0,-.49,.055);
-  part(leg,new THREE.CylinderGeometry(.108,.108,.045,9),trim,0,-.035,0);
-  part(leg,new THREE.BoxGeometry(.035,.22,.012),0x75624b,0,-.2,.108);
- }
- // Дополнительная проработка одежды, кистей и обуви
- // Ворот туники и центральная застёжка
- const collarL=part(g,new THREE.BoxGeometry(.095,.12,.075),trim,-.105,1.405,.145);collarL.rotation.z=-.28;
- const collarR=part(g,new THREE.BoxGeometry(.095,.12,.075),trim,.105,1.405,.145);collarR.rotation.z=.28;
- part(g,new THREE.SphereGeometry(.018,8,7),0xd8c18a,0,1.34,.181);
- part(g,new THREE.SphereGeometry(.014,8,7),0xd8c18a,0,1.27,.181);
- // Швы и нижний край одежды
- for(const x of[-.17,.17]){
-  const seam=part(g,new THREE.BoxGeometry(.012,.43,.012),trim,x,1.12,.177);
-  seam.material=matc(trim);
- }
- part(g,new THREE.BoxGeometry(.43,.025,.018),trim,0,.865,.16);
- // Наручи, манжеты и пальцы на обеих руках
- for(const [arm,x] of [[armL,-.29],[armR,.29]]){
-  const cuff=part(arm,new THREE.CylinderGeometry(.083,.083,.055,10),trim,0,-.315,0);
-  cuff.rotation.x=Math.PI/2;
-  for(let f=0;f<4;f++){
-   const finger=part(arm,new THREE.CapsuleGeometry(.014,.055,2,5),skin,-.038+f*.025,-.475,.025);
-   finger.rotation.z=(f-1.5)*-.08;
-  }
-  const thumb=part(arm,new THREE.CapsuleGeometry(.015,.045,2,5),skin,x<0?.075:-.075,-.425,.045);
-  thumb.rotation.z=x<0?-.7:.7;
- }
- // Пряжка ремня и небольшая сумка сбоку
- part(g,new THREE.BoxGeometry(.09,.075,.025),0xb58a45,.09,.82,.17);
- part(g,new THREE.BoxGeometry(.055,.045,.012),0x55402b,.09,.82,.19);
- const pouch=part(g,new THREE.BoxGeometry(.12,.14,.075),0x765237,-.22,.91,.06);
- pouch.rotation.z=-.12;
- // Голенища и подошвы обуви
- for(const x of[-.12,.12]){
-  part(g,new THREE.CylinderGeometry(.105,.11,.07,9),trim,x,.43,.005);
-  part(g,new THREE.BoxGeometry(.18,.035,.31),0x241e1a,x,.315,.055);
- }
- const pack=part(g,new THREE.BoxGeometry(.25,.34,.13),0x765237,0,1.18,-.22);
- pack.rotation.x=-.08;
+ const g=new THREE.Group(),i=people.length,female=i%2===1;
+ const tunic=female?[0x8c3f38,0x3f5f7a,0x6f7a3a,0x7a4a6a,0x9a6a3a,0x4f6b52][(i>>1)%6]:[0x6e4a30,0x4a5a3a,0x7a3a2c,0x3f4f66,0x8a6a3a,0x5a5048][(i>>1)%6];
+ const skin=[0xd9a97f,0xc08a64,0xe2bd98,0xb07a55,0xcd9a74][i%5];
+ const age=18+i*7%40,hair=age>50?0x9a958c:[0x392b24,0x6e4426,0x1f1a17,0xb08a4e,0x7a3e22][i%5];
+ const rig=human(g,{female,tunic,skin,hair,pants:[0x4d4133,0x3d3a33,0x5a4632][i%3],beard:!female&&(i%4!==0),
+   hat:female?['kerchief',null,'kerchief','hood'][(i>>1)%4]:['straw','cap','hood',null][(i>>1)%4],hatColor:female?[0xe6dcc6,0xc8553c,0x6a7a9a][i%3]:[0x6a3d2e,0x55603a,0x4a4038][i%3],
+   apron:i%3===0?0xcdbb94:undefined});
  g.position.set(rnd()*10-5,7,rnd()*10-5);scene.add(g);
- people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,sex:i%2?'male':'female',partner:null,parent:null,ageDay:dayN||0,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
- bake(g,[head,torso],true);
+ people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age,sex:female?'female':'male',partner:null,parent:null,ageDay:dayN||0,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig,stuck:0,lx:0,lz:0});
+ bake(g,[],true);
 }
 // настоящие размеры моделей [x−,x+,z−,z+]: здания можно ставить стена к стене
-const SIZE={house:[-1.7,1.7,-1.5,1.8],lumber:[-3.1,3.5,-3.6,3.1],plot:[-4.1,4.1,-4.1,4.1],mill:[-2.6,2.2,-1.7,1.8],bakery:[-2.3,2.3,-2.2,2.3],coop:[-2.9,2.9,-2.4,2.4],sheep:[-2.9,2.9,-2.4,2.4],fisher:[-2,2,-1.5,1.5],canteen:[-2.6,2.6,-3.8,2.3],hunter:[-1.8,2.4,-1.7,1.6],barn:[-2.9,3.4,-2.9,5.3],warehouse:[-2.8,2.8,-2.3,2.9],quarry:[-4.1,4.2,-4.2,4.3],well:[-1.9,1.9,-1.9,1.9],forge:[-3,3,-2.4,2.6],apiary:[-2.8,2.8,-2.4,2.4],workshop:[-3,3.3,-1.9,1.9],mine:[-3,3.1,-2.9,2.6],armory:[-2.5,2.5,-3.2,2.5],bowyer:[-2.5,2.5,-3.2,2.4],barracks:[-3.8,3.8,-3.6,3.1],townhall:[-5.7,5.7,-5.2,5.2],market:[-3.5,3.5,-2.5,2.5],tower:[-2.2,2.2,-2.2,2.2],pigpen:[-3.3,3.3,-3,2.8],cowpen:[-3.6,3.6,-3.1,3.2],dairy:[-3.7,4,-2.7,3.1],stable:[-3.6,3.6,-2.9,3.2],tavern:[-2.8,2.8,-2.1,3.3],church:[-2.5,2.5,-2.8,3],catapult:[-2,2,-2,2.1]};
+const SIZE={house:[-1.7,1.7,-1.5,1.8],lumber:[-3.1,3.5,-3.6,3.1],plot:[-4.1,4.1,-4.1,4.1],mill:[-2.6,2.2,-1.7,1.8],bakery:[-2.3,2.3,-2.2,2.3],coop:[-2.9,2.9,-2.4,2.4],sheep:[-2.9,2.9,-2.4,2.4],fisher:[-2,2,-1.5,1.5],canteen:[-2.6,2.6,-3.8,2.3],hunter:[-1.8,2.4,-1.7,1.6],barn:[-2.9,3.4,-2.9,5.3],warehouse:[-2.8,2.8,-2.3,2.9],quarry:[-4.1,4.2,-4.2,4.3],well:[-1.9,1.9,-1.9,1.9],forge:[-3,3,-2.4,2.6],apiary:[-2.8,2.8,-2.4,2.4],workshop:[-3,3.3,-1.9,1.9],mine:[-3,3.1,-2.9,2.6],armory:[-2.5,2.5,-3.2,2.5],bowyer:[-2.5,2.5,-3.2,2.4],barracks:[-3.8,3.8,-3.6,3.1],townhall:[-5.7,5.7,-5.2,5.2],market:[-3.5,3.5,-2.5,2.5],tower:[-2.2,2.2,-2.2,2.2],pigpen:[-3.3,3.3,-3,2.8],cowpen:[-3.6,3.6,-3.1,3.2],dairy:[-3.7,4,-2.7,3.1],stable:[-3.6,3.6,-2.9,3.2],tavern:[-3.1,3.1,-2.3,4.1],church:[-2.5,2.5,-3.9,3.6],catapult:[-2,2,-2,2.1]};
 const rectOf=(type,x,z)=>{const s=SIZE[type]||[-3,3,-2.6,2.6];return[x+s[0],x+s[1],z+s[2],z+s[3]]};
 const inRect=(r,x,z,pad)=>x>r[0]-pad&&x<r[1]+pad&&z>r[2]-pad&&z<r[3]+pad;
 const lineHits=(r,ax,az,bx,bz,pad)=>{for(let i=0;i<=24;i++)if(inRect(r,ax+(bx-ax)*i/24,az+(bz-az)*i/24,pad))return true;return false};
@@ -1328,11 +1304,11 @@ function markSprite(text,bg,size){const c=document.createElement('canvas');c.wid
 function decorate(b){if(b.g.userData.deco){b.g.remove(b.g.userData.deco);b.g.userData.deco=null}const L=lvl(b);if(!upgradable(b)||L<2)return;
   const big=['warehouse','barn','dairy','cowpen'].includes(b.type),col=b.type==='plot'?[3.9,3.2]:TYPES[b.type].col||(big?[3.4,2.9]:[3,2.5]),sz0=SIZE[b.type],rx=sz0?Math.min(-sz0[0],sz0[1])+.05:col[0],rz=sz0?Math.min(-sz0[2],sz0[3])+.05:col[1],d=new THREE.Group(),h=L===3?3.8:2.9;
   for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*rx,z=sz*rz;
-    part(d,box(.55,L===3?1.1:.45,.55),0x9a948a,x,L===3?.55:.22,z);part(d,box(.14,h,.14),0x6b4a2c,x,h/2,z);
+    part(d,box(.55,L===3?1.1:.45,.55),0x867a64,x,L===3?.55:.22,z);part(d,box(.14,h,.14),0x6b4a2c,x,h/2,z);
     part(d,box(.75,.46,.06),L===3?0xc0392b:0x2f6fd0,x-sx*.42,h-.28,z);
     if(L===3){part(d,box(.75,.1,.08),0xf2c14e,x-sx*.42,h-.5,z);part(d,new THREE.SphereGeometry(.17,8,6),0xf2c14e,x,h+.16,z)}}
-  for(const sz of[-1,1])for(const sx of[-1,1])part(d,box(rx*.65,.22,.24),L===3?0xb4ada0:0x8d877c,sx*rx*.62,.11,sz*rz);
-  for(const sx of[-1,1])part(d,box(.24,.22,rz*2),L===3?0xb4ada0:0x8d877c,sx*rx,.11,0);
+  for(const sz of[-1,1])for(const sx of[-1,1])part(d,box(rx*.65,.22,.24),L===3?0x9c9078:0x7c715d,sx*rx*.62,.11,sz*rz);
+  for(const sx of[-1,1])part(d,box(.24,.22,rz*2),L===3?0x9c9078:0x7c715d,sx*rx,.11,0);
   for(const sx of[-1,1])part(d,new THREE.SphereGeometry(.16,8,6),0xffd98a,sx*rx,1.5,rz+.14);
   bake(d);const star=markSprite(L===3?'★★':'★',null,1.6);star.position.set(0,5.6,0);d.add(star);b.g.add(d);b.g.userData.deco=d}
 function upgradeB(b){if(!upgradable(b)||lvl(b)>=3)return;const c=UPG[lvl(b)],lack=Object.entries(c).filter(([k,n])=>(res[k]||0)<n);
@@ -1484,7 +1460,7 @@ const squad=()=>people.filter(p=>p.squad);
 function squadGo(p,dt){const g=p.g.position;p.eat=null;p.haul=null;if(p.item)p.item.visible=false;if(p.bread)p.bread.visible=false;p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
   if(!p.sol)p.sol={b:p.work};p.sol.pose=null;const e=nearestFoe(g.x,g.z,22);
   if(e){const ex=e.g.position.x,ez=e.g.position.z,d=Math.hypot(ex-g.x,ez-g.z),face=()=>p.g.rotation.y=Math.atan2(ex-g.x,ez-g.z);
-    if(p.arm==='bow'){if(d<17){face();p.sol.pose='aim';return[g.x,g.z]}}
+    if(p.arm==='bow'){if(d<3.2&&!p.mounted){return[g.x-(ex-g.x)/d*3,g.z-(ez-g.z)/d*3]}if(d<17){face();p.sol.pose='aim';return[g.x,g.z]}}
     else if(d<(p.mounted?2.4:1.8)){face();p.sol.pose='swing';e.hp-=(p.arm?22:14)*(p.work?.type==='barracks'?boost(p.work):1)*(p.mounted?1.7:1)*dt;e.foe=p;sfx('clank',g.x,g.z,.45);return[g.x,g.z]}
     return[ex,ez]}
   const h=castle()||builds[0],at=raid?.lair?[lairGroup.position.x,lairGroup.position.z+3]:raid?.camp&&camp?[camp.x,camp.z+3]:squadAt||(h?[h.x,h.z+9]:[0,0]),n=squad().indexOf(p),tx=at[0]+(n%4-1.5)*1.4,tz=at[1]+(n/4|0)*1.4;
@@ -1530,7 +1506,7 @@ function buildWalls(){nodes=null;for(const o of wallGroup.children)o.traverse(m=
   for(const w of walls){const[mx,mz]=wallMid(w),dx=w.b[0]-w.a[0],dz=w.b[1]-w.a[1],len=Math.hypot(dx,dz),g=new THREE.Group(),T=w.t||2,k=.6+.4*Math.max(0,Math.min(1,w.hp/WALL_HP[T]));
     g.position.set(mx,H(mx,mz)-.35,mz);g.rotation.y=-Math.atan2(dz,dx);wallGroup.add(g);
     for(const p of[w.a,w.b]){const key=Math.round(p[0]*2)+','+Math.round(p[1]*2),e=ends.get(key);if(!e)ends.set(key,{p,t:T,gate:w.gate});else{e.t=Math.max(e.t,T);e.gate=e.gate||w.gate}}
-    const stone=T===3?0x77757a:0x9a948a,top=T===3?0x8c8a90:0xb4ada0;
+    const stone=T===3?0x77757a:0x867a64,top=T===3?0x8c8a90:0x9c9078;
     if(!w.gate){
       if(T===1){const n=Math.max(3,Math.round(len/.42));for(let i=0;i<n;i++){const x=-len/2+(i+.5)*len/n,h=(2.5+(i*7%3)*.14)*k;part(g,new THREE.CylinderGeometry(.19,.22,h,7),i%2?wood:0x7a5232,x,h/2,0);part(g,new THREE.ConeGeometry(.2,.42,7),0xd2a46b,x,h+.2,0)}
         for(const y of[.8,1.9])for(const z of[-.24,.24])part(g,box(len+.1,.16,.08),woodD,0,y*k,z)}
@@ -1550,7 +1526,7 @@ function buildWalls(){nodes=null;for(const o of wallGroup.children)o.traverse(m=
   // столбы и башенки на стыках
   for(const{p,t,gate}of ends.values()){if(gate)continue;const g=new THREE.Group();g.position.set(p[0],H(p[0],p[1])-.35,p[1]);wallGroup.add(g);
     if(t===1){part(g,new THREE.CylinderGeometry(.34,.4,3.3,9),woodD,0,1.65,0);part(g,new THREE.ConeGeometry(.36,.55,9),0xd2a46b,0,3.55,0)}
-    else{const c=t===3?0x68666c:0x8d877c;part(g,new THREE.CylinderGeometry(.68,.8,3.7,10),c,0,1.85,0);part(g,new THREE.CylinderGeometry(.84,.84,.28,10),t===3?iron:0xb4ada0,0,3.8,0);
+    else{const c=t===3?0x68666c:0x7c715d;part(g,new THREE.CylinderGeometry(.68,.8,3.7,10),c,0,1.85,0);part(g,new THREE.CylinderGeometry(.84,.84,.28,10),t===3?iron:0x9c9078,0,3.8,0);
       part(g,new THREE.ConeGeometry(.8,t===3?1.3:.9,10),t===3?0x2f3d58:0x8c3a30,0,t===3?4.6:4.4,0);part(g,box(.14,.5,.06),0x201a16,0,2.6,.76);if(t===3)part(g,new THREE.SphereGeometry(.13,8,6),0xf2c14e,0,5.35,0)}
     bake(g)}}
 // укрепляет соединённый участок одного уровня, насколько хватает ресурсов
@@ -1611,12 +1587,28 @@ function updateArrows(dt){for(let i=arrows.length-1;i>=0;i--){const a=arrows[i],
  if(raid)for(const p of people){if(!p.g.visible||p.arm!=='bow'||!fighter(p))continue;p.cool=(p.cool??Math.random())-dt;if(p.cool>0)continue;
    const e=nearestFoe(p.g.position.x,p.g.position.z,p.up?32:18);if(e){p.cool=p.up?1.5:2;shoot(p.g.position,e,(p.up?20*boost(p.up.b):16*(p.work?boost(p.work):1)))}else p.cool=.3}}
 
+// ---------- строй, раны и искры боя ----------
+const barTex=[],sparks=[];
+function barTexture(i){if(barTex[i])return barTex[i];const c=document.createElement('canvas');c.width=64;c.height=12;const x=c.getContext('2d');x.fillStyle='#1b120c';x.fillRect(0,0,64,12);x.fillStyle=i>6?'#5fd14a':i>3?'#f2b32c':'#e23b2a';x.fillRect(2,2,60*i/10,8);return barTex[i]=new THREE.CanvasTexture(c)}
+function bar(o,k,y){if(k>=.995||k<=0){if(o.bar)o.bar.visible=false;return}if(!o.bar){o.bar=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));o.bar.scale.set(1.1,.2,1);o.bar.renderOrder=11;o.g.add(o.bar)}
+  o.bar.visible=true;o.bar.position.y=y;const m=barTexture(Math.max(1,Math.ceil(k*10)));if(o.bar.material.map!==m){o.bar.material.map=m;o.bar.material.needsUpdate=true}}
+function spark(x,y,z){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:fxTexture('glow'),color:0xffe0a0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,y,z);scene.add(m);sparks.push({m,t:0})}
+function updateBattle(dt){for(let i=sparks.length-1;i>=0;i--){const q=sparks[i];q.t+=dt*5;q.m.scale.setScalar(.25+q.t*.7);q.m.material.opacity=1-q.t;if(q.t>=1){scene.remove(q.m);q.m.material.dispose();sparks.splice(i,1)}}
+  for(const p of people)bar(p,raid&&fighter(p)?(p.hp??100)/100:1,2.25);
+  if(!raid)return;const men=[];
+  for(const e of raid.list){if(e.hp<=0){if(e.bar)e.bar.visible=false;continue}e.max??=e.hp;bar(e,e.hp/e.max,e.kind==='warrior'||e.kind==='archer'?2.15:3);
+    if(e.kind==='warrior'||e.kind==='archer')men.push(e.g.position)}
+  for(const p of people)if(fighter(p)&&p.g.visible&&!p.up)men.push(p.g.position);
+  // не даём бойцам слипаться в одну точку
+  for(let i=0;i<men.length;i++)for(let j=i+1;j<men.length;j++){const a=men[i],b=men[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<.95){const k=(.95-d)/2*Math.min(1,dt*8),nx=d>.01?dx/d:1,nz=d>.01?dz/d:0;
+      if(!walls.length||!blocker(a.x,a.z,a.x-nx*k,a.z-nz*k)){a.x-=nx*k;a.z-=nz*k}if(!walls.length||!blocker(b.x,b.z,b.x+nx*k,b.z+nz*k)){b.x+=nx*k;b.z+=nz*k}}}
+  if(Math.random()<dt*5){const e=raid.list[Math.random()*raid.list.length|0];if(e&&e.hp>0){const g=e.g.position;if(people.some(p=>p.sol?.pose==='swing'&&Math.hypot(p.g.position.x-g.x,p.g.position.z-g.z)<2.6))spark(g.x,g.y+1.4,g.z)}}}
+
 // ---------- разбойники ----------
 function bandit(kind='warrior'){if(kind==='ram')return ram();if(kind==='catapult')return siege();const a=new THREE.Group(),dark=0x3a2f2a,skin=0xc69a72,legs=[];
-  for(const x of[-.14,.14]){const l=new THREE.Group();l.position.set(x,.75,0);a.add(l);part(l,box(.18,.75,.2),0x2b241f,0,-.37,0);legs.push(l)}
-  part(a,new THREE.CapsuleGeometry(.26,.45,4,8),[0xc22a1c,0xa81d14,0xd4462a][Math.random()*3|0],0,1.12,0);part(a,box(.55,.12,.4),dark,0,.92,0);
-  part(a,new THREE.SphereGeometry(.2,10,8),skin,0,1.68,0);part(a,new THREE.ConeGeometry(.27,.4,8),dark,0,1.9,-.03);part(a,box(.32,.11,.06),0x1c1c1c,0,1.62,.17);
-  const arm=new THREE.Group();arm.position.set(.33,1.35,0);a.add(arm);part(arm,box(.12,.5,.12),skin,0,-.22,0);
+  const rig=human(a,{tunic:[0x9a2a1e,0x87200f,0xa83a24][Math.random()*3|0],pants:0x2b241f,skin,belt:dark,beard:Math.random()<.7,hair:0x241a14,hat:kind==='archer'?'hood':'cap',hatColor:kind==='archer'?0x5a1a12:0x55595f});
+  legs.push(rig.legL,rig.legR);part(rig.head,box(.25,.08,.05),0x1c1c1c,0,-.075,.14);
+  const arm=rig.armR;
   if(kind==='archer'){const bow=part(a,new THREE.TorusGeometry(.45,.03,5,14,Math.PI),0x2b1d12,.38,1.15,.3);bow.rotation.set(0,Math.PI/2,-Math.PI/2);part(a,box(.012,.9,.012),0xdddddd,.38,1.15,.3);part(a,box(.18,.55,.14),0x6b4a2c,-.15,1.3,-.28)}
   else{part(arm,box(.07,.07,.8),0x6b4a2c,0,-.45,.3);part(arm,box(.08,.34,.22),0xaab2b8,0,-.45,.68)}
   bake(a);a.scale.setScalar(1.25);const m=markSprite('☠','#b3160c',.9);m.position.y=2.6;a.add(m);return{g:a,legs,arm,kind}}
@@ -1630,12 +1622,12 @@ function startRaid(){if(raid)return say('Набег уже идёт');const h=ca
   const no=raid_no++,count=Math.min(16,3+no*2),base=Math.random()*Math.PI*2;let sx=null,sz;
   for(let i=0;i<40&&sx===null;i++){const a=base+i*.5,x=h.x+Math.sin(a)*58,z=h.z+Math.cos(a)*58;if(H(x,z)>2.5&&H(x,z)<22&&z<river(x)-34){sx=x;sz=z}}
   if(sx===null){sx=h.x;sz=h.z-60}
-  raid={list:[],t:0,king:100,killed:0,stolen:0,home:h};nextRaid=dayN+3;
+  raid={list:[],t:0,wait:25,count:0,king:100,killed:0,stolen:0,home:h};nextRaid=dayN+3;
   for(let i=0;i<count+(no>=2?1:0);i++){const kind=i===count?'ram':no>=1&&i%4===3?'archer':'warrior',e=bandit(kind);e.g.position.set(sx+(i%4)*1.5-2,0,sz+(i/4|0)*1.5);scene.add(e.g);Object.assign(e,{hp:kind==='ram'?260:60+no*5,i,flee:false,loot:0,walk:i,cool:1});raid.list.push(e);
     if(no>=1&&kind==='warrior'&&i%5===1){e.ladder=true;e.carry=ladder();e.carry.position.set(0,1.1,-.35);e.carry.rotation.x=1.35;e.g.add(e.carry)}}
   if(no>=2){const e=siege();e.g.position.set(sx+4,0,sz-2);scene.add(e.g);Object.assign(e,{hp:170,i:count+1,flee:false,loot:0,walk:0,cool:3});raid.list.push(e)}
   for(const p of people)if(p.haul){p.haul=null;if(p.item)p.item.visible=false}
-  look.x=sx;look.z=sz;dist=42;sfx('horn');say('⚔️ Набег! Разбойников: '+count+'. Жители прячутся по домам')}
+  look.x=sx;look.z=sz;dist=42;sfx('horn');raid.count=raid.list.length;say('⚔️ Разбойники у леса: '+count+'. У вас 25 секунд, чтобы расставить отряд')}
 let raid_no=0;
 function endRaid(text){const gold=raid.killed*5;res.gold=(res.gold||0)+gold;for(const e of raid.list){scene.remove(e.g);if(e.left)scene.remove(e.left)}for(const l of raid.ladders||[])scene.remove(l);
   if(!raid.camp&&!raid.ambush)shock=raid.stolen>=1||raid.king<=0?-18:12;
@@ -1645,7 +1637,8 @@ function updateRaid(dt){if(!raid)return;raid.t+=dt;if(raid.camp)return updateCam
   const stores=builds.filter(b=>b.type==='barn'||b.type==='warehouse'||b.type==='market');
   for(let n=raid.list.length-1;n>=0;n--){const e=raid.list[n],g=e.g.position;
     if(e.hp<=0){e.dead=(e.dead||0)+dt;e.g.rotation.z=Math.min(1.5,e.dead*4);if(e.dead>2.5){scene.remove(e.g);raid.list.splice(n,1);raid.killed++}continue}
-    if(raid.t>160||e.loot>9)e.flee=true;
+    if(raid.t>185||e.loot>9||(e.kind!=='ram'&&e.kind!=='catapult'&&raid.count>4&&raid.list.filter(o=>o.hp>0).length<=raid.count*.2))e.flee=true;
+    if(raid.t<raid.wait){e.legs.forEach(q=>q.rotation.x=0);e.arm.rotation.x=e.kind==='warrior'?-.5+Math.sin(raid.t*3+e.i)*.35:0;g.y=Math.max(.7,H(g.x,g.z));continue}
     if(e.kind==='catapult'&&!e.flee){const t=blocker(g.x,g.z,h.x,h.z,true),[wx,wz]=t?wallMid(t):[h.x,h.z],d=Math.hypot(wx-g.x,wz-g.z);e.g.rotation.y=Math.atan2(wx-g.x,wz-g.z);
       e.arm.rotation.x+=(.35-e.arm.rotation.x)*Math.min(1,dt*2);
       if(d>24){g.x+=(wx-g.x)/d*1.1*dt;g.z+=(wz-g.z)/d*1.1*dt}else if((e.cool-=dt)<0){e.cool=7;e.arm.rotation.x=-1.2;const r=raid;
@@ -1654,7 +1647,7 @@ function updateRaid(dt){if(!raid)return;raid.t+=dt;if(raid.camp)return updateCam
     let goal=null,reach=4;
     if(!e.flee){goal=(e.kind!=='ram'&&e.i%3&&stores.length)?stores.reduce((a,b)=>Math.hypot(a.x-g.x,a.z-g.z)<Math.hypot(b.x-g.x,b.z-g.z)?a:b):k||h;reach=goal.type==='townhall'?6.4:4}
     let tx=goal?goal.x:g.x+(g.x-h.x),tz=goal?goal.z+(goal.type==='townhall'?5.5:2.5):g.z+(g.z-h.z),act=false;
-    const foe=e.kind==='warrior'&&e.foe&&(e.foe.work||e.foe.squad)&&!(e.foe.wounded>0)&&Math.hypot(e.foe.g.position.x-g.x,e.foe.g.position.z-g.z)<2.2?e.foe:null;
+    let foe=null;if(e.kind==='warrior'&&!e.flee){let d=2.8;for(const q of people){if(!fighter(q)||q.up||!q.g.visible)continue;const l=Math.hypot(q.g.position.x-g.x,q.g.position.z-g.z);if(l<d){d=l;foe=q}}}
     if(foe){act=true;e.g.rotation.y=Math.atan2(foe.g.position.x-g.x,foe.g.position.z-g.z);hit(foe,7*dt)}
     else if(e.kind==='archer'&&!e.flee&&(e.prey=people.find(p=>fighter(p)&&p.g.visible&&Math.hypot(p.g.position.x-g.x,p.g.position.z-g.z)<19))){act=true;const f=e.prey.g.position;e.g.rotation.y=Math.atan2(f.x-g.x,f.z-g.z);if((e.cool-=dt)<0){e.cool=2.4;e.prey.hp??=100;enemyArrow(g,e.prey,7)}}
     else{const w=e.flee||e.over?null:blocker(g.x,g.z,tx,tz,true);
@@ -1670,7 +1663,7 @@ function updateRaid(dt){if(!raid)return;raid.t+=dt;if(raid.camp)return updateCam
     e.legs.forEach((q,i)=>q.rotation.x=act?0:Math.sin(e.walk+i*Math.PI)*.6);e.arm.rotation.x=act&&e.kind==='warrior'?-1.2+Math.sin(raid.t*7+e.i)*.9:0;
     g.y=Math.max(.7,H(g.x,g.z));if(e.over&&walls.includes(e.over))g.y+=Math.max(0,3.4-segDist(g.x,g.z,[...e.over.a,...e.over.b])*2.4);
     if(e.flee&&Math.hypot(g.x-h.x,g.z-h.z)>85){scene.remove(e.g);raid.list.splice(n,1)}}
-  if(raid){banner.style.display='block';banner.textContent='⚔️ Набег! Врагов: '+raid.list.filter(e=>e.hp>0).length+(k?' · 🏰 '+Math.max(0,raid.king|0)+'%':'')+(raid.stolen>=1?' · украдено '+(raid.stolen|0):'')+' · 👁 показать';
+  if(raid){banner.style.display='block';banner.textContent=(raid.t<raid.wait?'⏳ Враг атакует через '+Math.ceil(raid.wait-raid.t)+' с':'⚔️ Набег!')+' · врагов: '+raid.list.filter(e=>e.hp>0).length+(k?' · 🏰 '+Math.max(0,raid.king|0)+'%':'')+(raid.stolen>=1?' · украдено '+(raid.stolen|0):'')+' · 👁 показать';
     if(!raid.list.length)endRaid(raid.stolen>=1?'Набег окончен. Унесли добра: '+(raid.stolen|0)+'.':'Победа! Деревня отбилась.')}}
 const banner=document.createElement('div');banner.className='p';banner.style.cssText='left:8px;right:8px;bottom:128px;display:none;text-align:center;border-color:#d04a3a;font-weight:700;z-index:1';document.body.appendChild(banner);
 banner.onclick=()=>{const l=raid?.list.filter(e=>e.hp>0);if(!l?.length)return;look.x=l.reduce((n,e)=>n+e.g.position.x,0)/l.length;look.z=l.reduce((n,e)=>n+e.g.position.z,0)/l.length;dist=40};
@@ -1712,7 +1705,7 @@ flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
 let shownSeason=-1;
 function applySeason(){const s=season();if(s===shownSeason)return;const first=shownSeason<0;shownSeason=s;
   snowU.value=s===3?.7:0;flakes.visible=s===3;riverU.ice.value=s===3?1:0;
-  ground.material.color.set(s===2?0xf0cf9a:s===0?0xeaffdf:0xffffff);
+  ground.material.color.set(s===2?0xf0cf9a:s===0?0xf6f4da:0xffffff);
   for(const [i,{m}] of treeParts.entries()){const c=m.material.color;m.userData.base??=c.getHex();c.setHex(m.userData.base);if(c.g>c.r&&c.g>c.b){if(s===2)c.setHex([0xc8702a,0xd9a02c,0xa8442a,0xb88a2e][i%4]);else if(s===0)c.offsetHSL(0,.05,.05)}}
   grass.material.color.setHex(s===2?0xd9b060:s===0?0xe8ffd0:0xffffff);grass.scale.y=1;grass.visible=s!==3;
   if(!first)say(SEASONS[s][0]+' Наступила '+SEASONS[s][1].toLowerCase()+(s===3?': поля не растут, берегите запасы':''))}
@@ -1741,8 +1734,9 @@ function tone(freq,dur,vol,type='sine',to=freq,delay=0){const t=ac.currentTime+d
 function burst(freq,dur,vol,type='bandpass'){const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random());s.stop(t+dur)}
 const SFX={chop:v=>{burst(500,.12,.7*v);tone(140,.09,.35*v,'triangle',70)},hammer:v=>{tone(1250,.25,.16*v,'triangle',1180);tone(2100,.12,.08*v);burst(3000,.04,.3*v)},clank:v=>{tone(900+Math.random()*500,.15,.14*v,'square',500);burst(4000,.06,.25*v)},
   arrow:v=>burst(1800,.18,.3*v),coin:()=>{tone(1300,.12,.15);tone(1750,.2,.15,'sine',1750,.08)},bird:v=>{const f=2300+Math.random()*1400;for(let i=0;i<3;i++)tone(f,.09,.05*v,'sine',f*1.35,i*.13)},
+  bell:v=>{tone(520,1.6,.16*v,'sine',515);tone(1040,1,.05*v,'sine',1035);tone(1390,.7,.03*v)},
   horn:()=>{for(const[d,f]of[[0,196],[.55,262]]){tone(f,.6,.18,'sawtooth',f*.99,d);tone(f*1.5,.6,.07,'sawtooth',f*1.49,d)}}};
-const GAP={chop:.45,hammer:.55,clank:.3,arrow:.15,bird:1,horn:3,coin:.1};
+const GAP={chop:.45,hammer:.55,clank:.3,arrow:.15,bird:1,horn:3,coin:.1,bell:1};
 // громкость зависит от того, насколько близко камера
 function sfx(name,x,z,v=1){if(!ac||!soundOn||speed===0)return;if(x!==undefined){v*=Math.max(0,1-Math.hypot(x-look.x,z-look.z)/60)*Math.max(.15,1-dist/200);if(v<.03)return}
   if(ac.currentTime-(lastSfx[name]||0)<GAP[name])return;lastSfx[name]=ac.currentTime;SFX[name](v)}
@@ -1751,10 +1745,20 @@ function updateSound(day){if(!ac||!soundOn)return;const d=Math.abs(look.z-river(
   if(day>.6&&season()!==3&&Math.random()<.006)sfx('bird')}
 
 const soundBtn=btn(speedBar,soundOn?'🔊':'🔇',()=>{soundOn=!soundOn;soundBtn.innerHTML=soundOn?'🔊':'🔇';try{localStorage.setItem('astrion-sound',soundOn?'1':'0')}catch(e){}if(soundOn)audioStart();else if(ac)ac.suspend()});soundBtn.className='speed';
+// ===================== ПРАВЛЕНИЕ: налоги и паёк =====================
+const TAXES=[['Раздача',-1,8],['Без налога',0,0],['Лёгкий',1,-8],['Тяжёлый',2,-18]],RATIONS=[['Скудный',.55,-10],['Обычный',1,0],['Щедрый',1.6,10]];
+let tax=1,ration=1,taxDay=-1;
+function collectTax(){if(taxDay===dayN)return;const first=taxDay<0;taxDay=dayN;const k=TAXES[tax][1];if(first||!k)return;
+  if(k>0){const sum=people.length*k;res.gold=(res.gold||0)+sum;say('💰 Собран налог: +🪙'+sum)}
+  else if((res.gold||0)>=people.length){res.gold-=people.length;say('🎁 Жителям раздали 🪙'+people.length)}else{tax=1;say('В казне нет золота: раздача прекращена')}}
+function rulePanel(box){for(const[title,list,cur,set]of[['👑 Налог (раз в день)',TAXES,tax,i=>tax=i],['🍲 Паёк',RATIONS,ration,i=>ration=i]]){
+    const head=document.createElement('div');head.className='row';head.innerHTML=`<span><b>${title}</b><small>Настроение ${moodFace()} ${mood|0}. ${title.startsWith('👑')?'Доход: 🪙'+people.length*TAXES[tax][1]+' в день':'Щедрый паёк: люди едят чаще и довольнее'}</small></span>`;box.appendChild(head);
+    const row=document.createElement('div');row.className='row acts';list.forEach(([n,,m],i)=>{const b=document.createElement('button');b.innerHTML=n+(m?`<br><small>${m>0?'+':''}${m} 🙂</small>`:'');if(i===cur)b.style.cssText='border-color:#f2c14e;background:#6a5420';b.onclick=()=>{set(i);save();ui();renderStaff(true)};row.appendChild(b)});box.appendChild(row)}}
+
 // ===================== УРОВНИ ЗАМКА =====================
 const CASTLE_NAME=['Деревянный форт','Каменный замок','Крепость'];
 const CASTLE_MAX=[6,10,14],KING_ARMOR=[1,1.5,2.2];
-const UNLOCK={mill:2,bakery:2,cowpen:2,dairy:2,apiary:2,mine:2,forge:2,armory:2,barracks:2,tower:2};
+const UNLOCK={church:2,stable:2,catapult:2,mill:2,bakery:2,cowpen:2,dairy:2,apiary:2,mine:2,forge:2,armory:2,barracks:2,tower:2};
 const UPGRADE=[{wood:150,stone:60,planks:20,pop:8},{wood:200,stone:150,planks:40,gold:50,pop:16}];
 const RES_NAME={wood:'🪵 дерево',stone:'🪨 камень',planks:'🪚 доски',gold:'🪙 золото',pop:'👥 жителей'};
 const castleLevel=()=>castle()?.level||1;
@@ -1765,8 +1769,8 @@ function upgradeCastle(b){const u=UPGRADE[b.level-1];if(!u)return;if(raid)return
   b.level++;b.g.clear();b.g.userData={b,level:b.level};TYPES.townhall.make(b.g);sfx('horn');save();ui();renderStaff(true);refreshMenu();say('🏰 Теперь это '+CASTLE_NAME[b.level-1]+'! Открылись новые возможности')}
 function castlePanel(box,b){const u=UPGRADE[b.level-1],row=document.createElement('div');row.className='row';
   const opens=Object.keys(UNLOCK).filter(k=>UNLOCK[k]===b.level+1).map(k=>TYPES[k].n).join(', ');
-  row.innerHTML=`<span><b>Уровень ${b.level}: ${CASTLE_NAME[b.level-1]}</b><small>${u?'Дальше: '+Object.entries(u).map(([k,n])=>RES_NAME[k]+' '+n).join(', ')+'<br>Даст: '+(opens?opens+', ':'')+'гарнизон до '+CASTLE_MAX[b.level]+', замок труднее взять':'Высший уровень'}</small></span>${u?'<button>⬆ Улучшить</button>':''}`;
-  if(u)row.querySelector('button').onclick=()=>upgradeCastle(b);box.appendChild(row)}
+  row.innerHTML=`<span><b>Уровень ${b.level}: ${CASTLE_NAME[b.level-1]}</b><small>${u?'Дальше:<br>'+Object.entries(u).map(([k,n])=>((k==='pop'?people.length:(res[k]||0))>=n?'✅ ':'⬜ ')+RES_NAME[k]+' '+Math.min(n,(k==='pop'?people.length:res[k]||0)|0)+'/'+n).join('<br>')+'<br>Даст: '+(opens?opens+', ':'')+'гарнизон до '+CASTLE_MAX[b.level]+', замок труднее взять':'Высший уровень'}</small></span>${u?'<button>⬆ Улучшить</button>':''}`;
+  if(u)row.querySelector('button').onclick=()=>upgradeCastle(b);box.appendChild(row);rulePanel(box)}
 function kingMake(g){const red=0x9c2f2a,gold=0xe8bd4a,k=new THREE.Group();k.position.set(0,4.27,1.15);g.add(k);g.userData.king=k;
   part(k,new THREE.CylinderGeometry(.24,.46,1.15,14),red,0,.62,0);part(k,new THREE.CylinderGeometry(.47,.47,.12,14),0xf4f1e8,0,.1,0);
   part(k,box(.62,1.1,.08),0x6d1f55,0,.75,-.34);part(k,new THREE.CylinderGeometry(.3,.3,.16,14),0xf4f1e8,0,1.18,0);
@@ -1792,7 +1796,7 @@ function fortMake(g){const log=0x8a6238,dark=0x5a3b24,plank=0xa57c4e,red=0x9c2f2
   for(const x of[-2.4,2.4])part(g,box(.16,4.2,.16),dark,x,2.3,1.2);
   part(g,box(.09,2.2,.09),dark,0,9,-1.4);part(g,box(1.3,.8,.05),red,.7,9.6,-1.4);
   kingMake(g)}
-function fortressExtra(g){const stone=0x9c968a,light=0xb9b2a4,gold=0xe8bd4a,red=0x9c2f2a;
+function fortressExtra(g){const stone=0x877b66,light=0x9f927a,gold=0xe8bd4a,red=0x9c2f2a;
   part(g,box(3.2,2.2,2.8),stone,0,8.6,-1.4);for(let x=-1.4;x<=1.41;x+=.93)for(const z of[-2.75,-.05])part(g,box(.5,.5,.35),light,x,9.95,z);
   part(g,new THREE.ConeGeometry(2,2.4,4),red,0,11,-1.4).rotation.y=Math.PI/4;part(g,new THREE.SphereGeometry(.22,8,6),gold,0,12.35,-1.4);
   for(const x of[-4.4,4.4]){part(g,new THREE.CylinderGeometry(.75,.85,2.2,12),stone,x,7.4,-4);part(g,new THREE.ConeGeometry(1.15,2,12),red,x,9.5,-4);part(g,new THREE.SphereGeometry(.14,8,6),gold,x,10.6,-4)}
@@ -1806,7 +1810,7 @@ function moodParts(){const pop=people.length||1,has=t=>builds.some(b=>b.type===t
   const variety=['bread','cheese','honey','butter'].filter(k=>res[k]>=1).length;if(variety)out.push(['разная еда',variety*4]);
   const homeless=people.filter(p=>!p.home).length;if(homeless)out.push(['не хватает домов',-Math.round(25*homeless/pop)-5]);
   if(has('tavern'))out.push(['таверна',6+2*lvl(tavern())]);if(has('church'))out.push(['церковь',4+2*lvl(church())]);if(has('well'))out.push(['колодец',8]);if(has('canteen'))out.push(['столовая',6]);if(has('market'))out.push(['рынок',3]);
-  if(season()===3)out.push(['зима',-6]);if(Math.abs(shock)>=1)out.push([shock>0?'победа':'разорение',Math.round(shock)]);return out}
+  if(TAXES[tax][2])out.push([tax?'налог':'раздача',TAXES[tax][2]]);if(RATIONS[ration][2])out.push(['паёк',RATIONS[ration][2]]);if(season()===3)out.push(['зима',-6]);if(Math.abs(shock)>=1)out.push([shock>0?'победа':'разорение',Math.round(shock)]);return out}
 const moodFace=()=>mood>=75?'😀':mood>=50?'🙂':mood>=30?'😐':'😟';
 function updateMood(){shock*=.995;const target=Math.max(0,Math.min(100,50+moodParts().reduce((s,q)=>s+q[1],0)));mood+=(target-mood)*.04;
   if(ticks%30===0)for(const k of['cheese','honey','butter'])if(res[k]>0)res[k]=Math.max(0,res[k]-people.length*.04)}
@@ -1902,7 +1906,7 @@ const bankSpot=(dx,dz)=>[bridgeX+dx,river(bridgeX+dx)+dz];
 function buildBridge(){bridgeGroup.clear();lairGroup.clear();goldGroup.clear();if(bridgeX===null)return;const r=river(bridgeX),d=new THREE.Group();
   for(let i=0;i<46;i++){const z=r-22.5+i,y=deckY(z),a=Math.atan2(deckY(z+.5)-deckY(z-.5),1);const m=part(d,box(4,.22,1.04),i%2?0x8a6238:0x7c5731,bridgeX,y-.14,z);m.rotation.x=-a;
     for(const s of[-1,1]){if(i%3===0)part(d,box(.18,1.15,.18),0x5b3d24,bridgeX+s*1.95,y+.5,z);part(d,box(.13,.13,1.06),0x6b4a2c,bridgeX+s*1.95,y+1.05,z).rotation.x=-a}}
-  for(const dz of[-14,-6,6,14]){const y=deckY(r+dz);part(d,box(3.4,y+3,1.2),0x8d877c,bridgeX,(y-3.4)/2,r+dz)}
+  for(const dz of[-14,-6,6,14]){const y=deckY(r+dz);part(d,box(3.4,y+3,1.2),0x7c715d,bridgeX,(y-3.4)/2,r+dz)}
   bake(d);bridgeGroup.add(d);
   const[gx,gz]=bankSpot(16,34),v=new THREE.Group();for(let i=0;i<7;i++){const a=i*.9;part(v,new THREE.DodecahedronGeometry(1.1-i*.1),0x7d776c,Math.sin(a)*1.6,.5,Math.cos(a)*1.3);part(v,new THREE.OctahedronGeometry(.34),0xf2c14e,Math.sin(a)*1.5,1.2,Math.cos(a)*1.4)}
   bake(v);goldGroup.add(v);goldGroup.position.set(gx,H(gx,gz),gz);const gm=markSprite('💰',null,2.4);gm.position.y=3.4;goldGroup.add(gm);
@@ -1933,27 +1937,54 @@ function ladder(){const l=new THREE.Group();for(const x of[-.35,.35])part(l,box(
 
 // ---------- торговый караван ----------
 let caravan=null,nextCaravan=0;
-function cartModel(){const a=new THREE.Group(),wood=0x7a5232;part(a,box(1.7,.7,2.4),wood,0,1,-.6);part(a,new THREE.CylinderGeometry(.9,.9,2.3,12,1,false,-Math.PI/2,Math.PI),0xe8dcc0,0,1.35,-.6).rotation.x=-Math.PI/2;
-  for(const x of[-.98,.98])part(a,new THREE.CylinderGeometry(.55,.55,.16,14),0x3a2a1c,x,.55,-.9).rotation.z=Math.PI/2;for(const x of[-.5,.5])part(a,box(.09,.09,1.7),wood,x,.85,1.4);
-  const h=critter('horse',1);h.position.set(0,0,2.4);a.add(h);a.userData.horse=h;
-  part(a,new THREE.CapsuleGeometry(.24,.4,4,8),0x6a3d8a,0,1.9,.5);part(a,new THREE.SphereGeometry(.2,10,8),0xd9a97f,0,2.45,.5);part(a,new THREE.ConeGeometry(.3,.4,8),0xc8892c,0,2.75,.5);
-  const m=markSprite('🛒','#2d7a3a',1.5);m.position.y=4;a.add(m);return a}
+function wagon(lead){const a=new THREE.Group(),wood=0x7a5232,dark=0x3a2a1c;
+  part(a,box(1.8,.18,2.7),wood,0,.88,-.5);for(const x of[-.9,.9]){part(a,box(.1,.55,2.7),0x8a6238,x,1.2,-.5);for(const z of[-1.7,-.5,.7])part(a,box(.14,.62,.12),dark,x*1.03,1.2,z)}
+  for(const x of[-1.05,1.05])for(const z of[-1.35,.35]){part(a,new THREE.TorusGeometry(.52,.08,8,18),dark,x,.6,z).rotation.y=Math.PI/2;for(let i=0;i<4;i++)part(a,box(.06,1,.07),wood,x,.6,z).rotation.x=i*Math.PI/4;part(a,new THREE.CylinderGeometry(.11,.11,.22,8),0x55595f,x,.6,z).rotation.z=Math.PI/2}
+  if(lead){part(a,new THREE.CylinderGeometry(.95,.95,2.2,14,1,true,-Math.PI/2,Math.PI),0xd9cca8,0,1.35,-.65).rotation.x=-Math.PI/2;for(const z of[-1.75,-.65,.45])part(a,new THREE.TorusGeometry(.96,.05,6,18,Math.PI),wood,0,1.35,z);
+    const m=sit(figure(a,0,1.05,.75,0,{tunic:0x6a3d8a,apron:0xcdbb94,beard:true,hat:'straw'}));m.userData.rig.armL.rotation.x=m.userData.rig.armR.rotation.x=-1.1}
+  else{for(const[x,z]of[[-.42,-1.3],[.42,-1.25],[-.4,-.55]]){part(a,new THREE.CylinderGeometry(.32,.32,.7,12),0x8a5a2e,x,1.32,z);part(a,new THREE.CylinderGeometry(.335,.335,.07,12),0x33363b,x,1.45,z)}
+    for(const[x,z]of[[.4,-.5],[-.3,.25],[.35,.3],[0,-.9]])part(a,new THREE.SphereGeometry(.33,10,8),0xcbb58a,x,1.25+(z===-.9?.4:0),z).scale.set(1,.8,1)}
+  for(const x of[-.5,.5])part(a,box(.09,.09,1.7),wood,x,.85,1.55);const h=critter('horse',lead?1:0);h.position.set(0,0,2.5);a.add(h);a.userData.horse=h;return a}
+function cartModel(){const a=wagon(true),m=markSprite('🛒','#2d7a3a',1.5);m.position.y=4;a.add(m);return a}
+function spearman(k){const a=new THREE.Group(),r=human(a,{tunic:0x2f4f8a,pants:0x3d3a33,beard:k>0,hat:'cap',hatColor:0x8a8f96});part(r.armR,box(.06,2.2,.06),0x7a5232,0,-.25,.08);part(r.armR,new THREE.ConeGeometry(.09,.3,6),0xb8bec4,0,.98,.08);a.userData.rig=r;return a}
+// обоз растягивается по следу передней повозки
+function makeTail(c){c.tail=[[wagon(false),4.8],[spearman(0),2,-2],[spearman(1),6.5,2]].map(([g,d,side=0])=>{g.position.copy(c.g.position);scene.add(g);return{g,d,side,walk:0}});c.trail=[[c.g.position.x,c.g.position.z]]}
+function removeCaravan(){const c=caravan;if(!c)return;scene.remove(c.g);for(const f of c.tail||[])scene.remove(f.g);caravan=null}
+function follow(c,dt){const p=c.g.position,t=c.trail;if(Math.hypot(p.x-t[0][0],p.z-t[0][1])>.4){t.unshift([p.x,p.z]);if(t.length>60)t.pop()}
+  for(const f of c.tail){let left=f.d,ax=p.x,az=p.z,tx=null,tz;for(const[x,z]of t){const l=Math.hypot(x-ax,z-az);if(l>=left){tx=ax+(x-ax)*left/l;tz=az+(z-az)*left/l;break}left-=l;ax=x;az=z}
+    if(tx===null){tx=ax;tz=az}const h=c.g.rotation.y;tx+=Math.cos(h)*f.side;tz-=Math.sin(h)*f.side;const q=f.g.position,dx=tx-q.x,dz=tz-q.z,l=Math.hypot(dx,dz);
+    let moving=l>.15;if(moving){const st=Math.min(l,2.6*dt);q.x+=dx/l*st;q.z+=dz/l*st;f.g.rotation.y=Math.atan2(dx,dz);f.walk+=dt*7}q.y=H(q.x,q.z);
+    const u=f.g.userData;if(u.horse)trot(u.horse,f.walk,moving);else{u.rig.legL.rotation.x=moving?Math.sin(f.walk)*.5:0;u.rig.legR.rotation.x=-u.rig.legL.rotation.x}}}
+// купец предлагает три сделки: берёт ваши излишки дорого и продаёт своё дёшево
+function makeOffers(){const pick=(list,n)=>[...list].sort(()=>Math.random()-.5).slice(0,n);
+  return[...pick([['wood','🪵 Дерево',40,22],['stone','🪨 Камень',30,24],['food','🍎 Еда',30,14],['planks','🪚 Доски',15,18],['cheese','🧀 Сыр',10,14],['honey','🍯 Мёд',10,14]],2).map(o=>[true,...o]),
+    ...pick([['iron','🔩 Железо',15,26],['stone','🪨 Камень',40,20],['wood','🪵 Дерево',50,18],['food','🍎 Еда',50,16],['sword','⚔️ Меч',2,40],['bow','🏹 Лук',3,34]],2).map(o=>[false,...o])]}
+function caravanDeal(i){const c=caravan,o=c?.offers?.[i];if(!o||c.s!=='wait')return say('Караван уже уехал');const[sell,k,name,n,price]=o;
+  if(sell){if((res[k]||0)<n)return say('Не хватает: '+name);res[k]-=n;res.gold=(res.gold||0)+price}else{if((res.gold||0)<price)return say('Не хватает золота');res.gold-=price;res[k]=(res[k]||0)+n}
+  c.offers.splice(i,1);c.t=0;sfx('coin');save();ui();showCaravan();say((sell?'Продано: ':'Куплено: ')+name+' ×'+n)}
+function showCaravan(){const c=caravan;if(!c)return;showMenu(false);showStaff(false);campBox.style.display='block';const wait=c.s==='wait';
+  campBox.innerHTML=`<div class="row"><span><b>🛒 Торговый караван</b><small>${wait?'Казна: 🪙'+(res.gold|0)+'. Каждая сделка один раз':c.s==='in'?'Ещё в пути. Торг начнётся у рынка':'Караван уходит'}</small></span><button>✕</button></div>`;
+  campBox.querySelector('button').onclick=()=>campBox.style.display='none';
+  if(wait)c.offers.forEach(([sell,k,name,n,price],i)=>{const row=document.createElement('div');row.className='row';row.innerHTML=`<span>${sell?'Продать':'Купить'} ${name} ×${n}<small>есть: ${(res[k]||0)|0}</small></span><button>${sell?'+':'−'}🪙${price}</button>`;row.querySelector('button').onclick=()=>caravanDeal(i);campBox.appendChild(row)})}
 function sendCaravan(){const mk=builds.find(b=>b.type==='market');if(!mk||caravan)return false;const tx=mk.x,tz=mk.z+4.5;let sx=null,sz;
   for(let i=0;i<24&&sx===null;i++){const a=i*Math.PI/12-Math.PI/2,x=tx+Math.sin(a)*50,z=tz+Math.cos(a)*50;if(H(x,z)>2.4&&H(x,z)<18&&z<river(x)-26){sx=x;sz=z}}
-  if(sx===null)return false;const g=cartModel();g.position.set(sx,H(sx,sz),sz);scene.add(g);
-  caravan={g,s:'in',hp:300,t:0,tx,tz,sx,sz,ambush:Math.random()<.5,total:Math.hypot(tx-sx,tz-sz),saved:false};say('🛒 К рынку едет торговый караван');return true}
+  if(sx===null)return false;const g=cartModel();g.position.set(sx,H(sx,sz),sz);g.rotation.y=Math.atan2(tx-sx,tz-sz);scene.add(g);
+  caravan={g,s:'in',hp:300,t:0,tx,tz,sx,sz,ambush:Math.random()<.5,total:Math.hypot(tx-sx,tz-sz),saved:false};makeTail(caravan);say('🛒 К рынку едет торговый караван');return true}
 function moveCart(c,x,z,dt){const p=c.g.position;[x,z]=walls.length?route(p,x,z):[x,z];const dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz);if(l>.2){const st=Math.min(l,1.7*dt);p.x+=dx/l*st;p.z+=dz/l*st;c.g.rotation.y=Math.atan2(dx,dz);c.walk=(c.walk||0)+dt*7}
-  p.y=H(p.x,p.z);trot(c.g.userData.horse,c.walk||0,l>.2)}
+  p.y=H(p.x,p.z);trot(c.g.userData.horse,c.walk||0,l>.2);follow(c,dt)}
 function updateCaravan(dt){const c=caravan;if(!c){if(dayN>=nextCaravan&&!raid&&clock>.32&&clock<.55&&sendCaravan())nextCaravan=dayN+2;return}
   if(raid)return;const p=c.g.position;
   if(c.s==='in'){moveCart(c,c.tx,c.tz,dt);const left=Math.hypot(c.tx-p.x,c.tz-p.z);
     if(c.ambush&&left<c.total*.65){c.ambush=false;raid={ambush:true,list:[],t:0,king:100,killed:0,stolen:0,home:castle()};
       for(let i=0;i<3;i++){const e=bandit(i===2?'archer':'warrior'),x=p.x+Math.sin(i*2.1)*5,z=p.z+Math.cos(i*2.1)*5;e.g.position.set(x,H(x,z),z);scene.add(e.g);Object.assign(e,{hp:60,i,flee:false,loot:0,walk:i,cool:1});raid.list.push(e)}
       sfx('horn');say('Разбойники напали на караван! Ведите туда отряд');return}
-    if(left<1.5){c.s='wait';c.t=0;const gold=c.saved?90:35;res.gold=(res.gold||0)+gold;sfx('coin');say('🛒 Караван прибыл: +🪙'+gold);ui()}}
-  else if(c.s==='wait'){moveCart(c,p.x,p.z,dt);if((c.t+=dt)>35)c.s='out'}
-  else{moveCart(c,c.sx,c.sz,dt);if(Math.hypot(c.sx-p.x,c.sz-p.z)<1.5){scene.remove(c.g);caravan=null}}}
+    if(left<1.5){c.s='wait';c.t=0;c.offers=makeOffers();const gold=c.saved?60:20;res.gold=(res.gold||0)+gold;sfx('coin');say('🛒 Караван у рынка (пошлина +🪙'+gold+'). Нажмите на него, чтобы торговать');ui()}}
+  else if(c.s==='wait'){moveCart(c,p.x,p.z,dt);if((c.t+=dt)>70){c.s='out';say('🛒 Караван отправился дальше')}}
+  else{moveCart(c,c.sx,c.sz,dt);if(Math.hypot(c.sx-p.x,c.sz-p.z)<1.5)removeCaravan()}}
 function updateAmbush(dt){const c=caravan;if(!c)return endRaid('');const p=c.g.position;
+  // охрана обоза отбивается копьями
+  for(const f of c.tail){if(f.g.userData.horse)continue;const q=f.g.position,r=f.g.userData.rig,e=nearestFoe(q.x,q.z,7);if(!e)continue;const d=Math.hypot(e.g.position.x-q.x,e.g.position.z-q.z);f.g.rotation.y=Math.atan2(e.g.position.x-q.x,e.g.position.z-q.z);
+    if(d>1.9){q.x+=(e.g.position.x-q.x)/d*2*dt;q.z+=(e.g.position.z-q.z)/d*2*dt;q.y=H(q.x,q.z)}else{e.hp-=5*dt;r.armR.rotation.x=-1.2+Math.sin(raid.t*6)*.5}}
   for(let n=raid.list.length-1;n>=0;n--){const e=raid.list[n],g=e.g.position;
     if(e.hp<=0){e.dead=(e.dead||0)+dt;e.g.rotation.z=Math.min(1.5,e.dead*4);if(e.dead>2.5){scene.remove(e.g);raid.list.splice(n,1);raid.killed++}continue}
     let foe=null,d=e.kind==='archer'?16:7;for(const q of people){if(!fighter(q)||!q.g.visible)continue;const l=Math.hypot(q.g.position.x-g.x,q.g.position.z-g.z);if(l<d){d=l;foe=q}}
@@ -1963,7 +1994,7 @@ function updateAmbush(dt){const c=caravan;if(!c)return endRaid('');const p=c.g.p
     else{const st=Math.min(dist2,2*dt);g.x+=(f.x-g.x)/dist2*st;g.z+=(f.z-g.z)/dist2*st;e.walk+=dt*8}
     e.legs.forEach((q,i)=>q.rotation.x=act?0:Math.sin(e.walk+i*Math.PI)*.5);e.arm.rotation.x=act&&e.kind!=='archer'?-1.2+Math.sin(raid.t*7+e.i)*.9:0;g.y=Math.max(.7,H(g.x,g.z))}
   banner.style.display='block';banner.textContent='🛒 Нападение на караван: '+Math.max(0,c.hp/3|0)+'% · врагов: '+raid.list.filter(e=>e.hp>0).length+' · 👁 показать';
-  if(c.hp<=0){scene.remove(c.g);caravan=null;endRaid('Караван разграблен. Охраняйте его отрядом.')}
+  if(c.hp<=0){removeCaravan();endRaid('Караван разграблен. Охраняйте его отрядом.')}
   else if(!raid.list.length){c.saved=true;endRaid('🛡 Караван спасён! В награду он заплатит больше.')}}
 
 // ---------- пожары ----------
@@ -2011,28 +2042,65 @@ function townEvents(){if(townDay===dayN)return;const first=townDay<0;townDay=day
     if(a&&m){a.partner=m.slot;m.partner=a.slot;if(m.home&&people.filter(p=>p.home===m.home).length<4)a.home=m.home;shock=Math.max(shock,7);say('💒 Свадьба в церкви: '+m.name+' и '+a.name+'!')}}
   if(dayN>=3&&season()!==3&&Math.random()<.14){const list=builds.filter(b=>!['townhall','plot','well','catapult','quarry','mine'].includes(b.type));if(list.length>4)ignite(list[Math.random()*list.length|0])}}
 
+function updateVenues(dt,now){const t=now*.001;
+  for(const b of builds){const u=b.g.userData;
+    if(b.type==='tavern'&&u.patrons){const open=!raid&&!(b.fire>0),busy=open&&clock>.3&&clock<.92,evening=open&&clock>.68&&clock<.92;
+      u.patrons.forEach((a,i)=>{a.visible=i<3?busy:evening;const r=a.userData.rig,k=a.userData.k,sip=Math.max(0,Math.sin(t*.9+k*2.3))**8;r.armR.rotation.x=-1-sip*1.25;r.armL.rotation.x=-.9+Math.sin(t*1.7+k)*.12;r.head.rotation.x=-sip*.3;r.head.rotation.y=Math.sin(t*.6+k*1.7)*.45;r.torso.rotation.x=.08});
+      u.host.visible=open;const h=u.host.userData.rig,hx=Math.sin(t*.32)*2.1,go=Math.abs(Math.cos(t*.32))>.25;u.host.position.x=hx;u.host.rotation.y=go?Math.cos(t*.32)>0?Math.PI/2:-Math.PI/2:0;h.legL.rotation.x=go?Math.sin(t*6)*.45:0;h.legR.rotation.x=-h.legL.rotation.x;
+      u.bard.visible=evening;u.bard.rotation.z=Math.sin(t*3)*.07;u.bard.userData.rig.armR.rotation.x=-.8+Math.sin(t*9)*.22;u.bard.userData.rig.head.rotation.z=Math.sin(t*3)*.15;
+      u.steam.forEach((m,i)=>{const a=(t*.22+i/4)%1;m.visible=open;m.position.set(2.1+a*1.1,6.3+a*2.6,-1.2);m.scale.setScalar(.5+a*1.1);m.material.opacity=.45*(1-a)})}
+    if(b.type==='church'&&u.priest){const out=!raid&&!(b.fire>0)&&clock>.27&&clock<.85,c=(t*.09)%1,r=u.priest.userData.rig;u.priest.visible=out;
+      let go=false;if(c<.3){u.priest.position.x=-1.4+c/.3*2.8;u.priest.rotation.y=Math.PI/2;go=true}else if(c>=.5&&c<.8){u.priest.position.x=1.4-(c-.5)/.3*2.8;u.priest.rotation.y=-Math.PI/2;go=true}else u.priest.rotation.y=0;
+      const bless=!go&&c>.33&&c<.48;r.legL.rotation.x=go?Math.sin(t*5)*.3:0;r.legR.rotation.x=-r.legL.rotation.x;r.armR.rotation.x=bless?-1.9+Math.sin(t*3)*.35:0;r.armR.rotation.z=bless?Math.sin(t*3+1.5)*.3:0;r.armL.rotation.x=bless?-.4:0;
+      const pray=out&&((clock>.3&&clock<.45)||(clock>.68&&clock<.82));u.flock.forEach((a,i)=>{a.visible=pray;const q=a.userData.rig;q.head.rotation.x=.25+Math.sin(t*.8+i*2)*.08;q.armL.rotation.x=q.armR.rotation.x=-.75;q.torso.rotation.x=bless?.28:.06});
+      const ring=(clock>.3&&clock<.34)||(clock>.75&&clock<.79),swing=ring?Math.sin(t*5):Math.sin(t)*.04;u.bell.rotation.z=swing*.55;if(ring&&swing>.9&&t-(u.rang||0)>1){u.rang=t;sfx('bell',b.x,b.z,.6)}}}}
+
 // ---------- лодки ----------
 const boats=[];
-function boatModel(){const a=new THREE.Group();part(a,box(1.3,.35,2.8),0x6b4a2c,0,0,0);for(const x of[-.68,.68])part(a,box(.14,.35,2.8),0x8a6238,x,.3,0);part(a,new THREE.ConeGeometry(.75,1,4),0x6b4a2c,0,.05,1.75).rotation.x=Math.PI/2;
-  part(a,box(.09,2.4,.09),0x5b3d24,0,1.3,.2);part(a,box(.06,1.3,1.1),0xe8dcc0,0,1.7,-.35);part(a,new THREE.CapsuleGeometry(.2,.35,4,8),0x2f5f8a,0,.6,-.9);part(a,new THREE.SphereGeometry(.18,10,8),0xd9a97f,0,1.1,-.9);part(a,box(.05,.05,1.8),0x8b6038,.7,.9,-.9);bake(a);return a}
-function updateBoats(now){const huts=builds.filter(b=>b.type==='fisher').slice(0,3);
-  while(boats.length<huts.length){const m=boatModel();scene.add(m);boats.push(m)}
-  boats.forEach((m,i)=>{const h=huts[i];m.visible=!!h&&season()!==3;if(!h)return;const t=now*.00012+i*2.1,x=h.x+Math.sin(t)*24,z=river(x)+Math.cos(t*2)*2.5+(i-1)*2;
-    m.rotation.y=Math.cos(t)>0?Math.PI/2:-Math.PI/2;m.position.set(x,.85+Math.sin(now*.002+i)*.07,z)})}
+function hullGeo(w,l,h){const s=new THREE.Shape();s.moveTo(0,l);s.bezierCurveTo(w*1.15,l*.55,w*1.05,-l*.45,w*.45,-l*.92);s.lineTo(-w*.45,-l*.92);s.bezierCurveTo(-w*1.05,-l*.45,-w*1.15,l*.55,0,l);
+  return new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:1}).rotateX(Math.PI/2)}
+function boatModel(){const a=new THREE.Group(),wood=0x6b4a2c,plank=0x8a6238,u=a.userData;
+  part(a,hullGeo(.8,1.95,.4),wood,0,.32,0);part(a,hullGeo(.62,1.65,.05),0x9a7448,0,.44,0);
+  const rim=[[0,.48,1.98],[.6,.42,1.15],[.78,.4,0],[.66,.42,-1.1],[.36,.48,-1.82],[-.36,.48,-1.82],[-.66,.42,-1.1],[-.78,.4,0],[-.6,.42,1.15]].map(([x,y,z])=>new THREE.Vector3(x,y,z));
+  part(a,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim,true),48,.085,6,true),plank,0,0,0);
+  for(const z of[-.75,.55])part(a,box(1.4,.09,.3),plank,0,.5,z);
+  part(a,box(.55,.28,.4),0xb08a4a,0,.62,1.05);for(let i=0;i<4;i++)part(a,new THREE.SphereGeometry(.09,8,6),0x9fc2cc,-.15+i*.1,.8,1+(i%2)*.1).scale.set(.6,.5,1.8);
+  part(a,new THREE.TorusKnotGeometry(.22,.045,40,5),0x7a7560,-.15,.56,-1.35).rotation.x=Math.PI/2;
+  u.man=sit(figure(a,0,.24,-.6,0,{tunic:0x3f5f6a,pants:0x4a3f30,beard:true,hat:'straw'}));
+  u.oars=[-1,1].map(k=>{const o=new THREE.Group();o.position.set(k*.78,.55,.15);a.add(o);part(o,box(1.5,.06,.07),plank,k*.55,-.12,0).rotation.z=-k*.32;part(o,box(.42,.04,.18),plank,k*1.35,-.38,0).rotation.z=-k*.32;return o});
+  const rod=new THREE.Group();rod.position.set(.25,.95,-.3);a.add(rod);part(rod,box(.04,.04,2.5),0x8b6038,.55,.55,.9).rotation.set(-.44,.53,0);part(rod,box(.012,1.75,.012),0xe8e4d8,1.1,.2,1.9);u.rod=rod;
+  u.bob=part(a,new THREE.SphereGeometry(.09,8,6),0xd0452f,1.35,.05,1.6);
+  u.fish=part(a,new THREE.SphereGeometry(.14,8,6),0xb8d4dc,1.5,0,1.8);u.fish.scale.set(.5,.6,1.9);return a}
+function updateBoats(now){const huts=builds.filter(b=>b.type==='fisher').slice(0,3),step=Math.min(.1,(now-(boats.last??now))/1000)*speed;boats.last=now;
+  while(boats.length<huts.length){const m=boatModel();m.userData.t=boats.length*13;scene.add(m);boats.push(m)}
+  boats.forEach((m,i)=>{const h=huts[i];m.visible=!!h&&season()!==3;if(!h)return;const u=m.userData;u.t+=step;
+    // 16 с гребёт на новое место, 20 с удит
+    const cyc=36,n=Math.floor(u.t/cyc),f=u.t%cyc,spot=k=>Math.sin(k*2.4+i*2.1)*20,k=Math.min(1,f/16),e=k*k*(3-2*k),x0=spot(n),x1=spot(n+1),x=h.x+x0+(x1-x0)*e,rowing=f<16;
+    const z=river(x)+(i-1)*2.2,dz=river(x+1)-river(x-1),dir=x1>x0?1:-1,want=Math.atan2(2*dir,dz*dir);
+    m.rotation.y+=Math.atan2(Math.sin(want-m.rotation.y),Math.cos(want-m.rotation.y))*Math.min(1,step*1.5);
+    m.position.set(x,.7+Math.sin(now*.002+i)*.06,z);m.rotation.z=Math.sin(now*.0016+i)*.03;
+    const r=u.man.userData.rig,st=Math.sin(u.t*3.4);
+    u.oars.forEach((o,j)=>{o.rotation.y=rowing?st*.5*(j?-1:1):(j?-1:1)*-1.1;o.rotation.z=rowing?Math.max(0,Math.cos(u.t*3.4))*.18*(j?1:-1):0});
+    r.armL.rotation.x=r.armR.rotation.x=rowing?-1.1+st*.45:-1.15;r.torso.rotation.x=rowing?st*.16:0;r.head.rotation.x=r.torso.rotation.x;
+    u.rod.visible=u.bob.visible=!rowing;u.bob.position.y=-.02+Math.sin(u.t*4)*.04-(f%7>6.4?.14:0);
+    const j=(f-16)%7-6.4;u.fish.visible=!rowing&&j>0;if(u.fish.visible){u.fish.position.y=Math.sin(j/.6*Math.PI)*1.3;u.fish.rotation.x=j*5-1.5}})}
 
 // ---------- сбор всего ----------
 function updateExtras(dt,now){
   const cap=horseCap();let used=0;for(const p of people){p.mounted=!!p.squad&&!(p.wounded>0)&&used<cap;if(p.mounted)used++;
     hold(p,'horse',p.mounted,a=>{p.g.add(a);const h=critter('horse',p.slot);h.position.y=-.8;a.add(h);p.steed=h})}
   let seen=0;for(const b of builds)if(b.type==='stable')for(const a of b.g.userData.animals||[])a.g.visible=seen++>=used;
-  for(const b of builds){if(b.type!=='catapult'||!b.g.userData.arm)continue;const arm=b.g.userData.arm;arm.rotation.x+=(.5-arm.rotation.x)*Math.min(1,dt*2);
-    if(!raid)continue;b.cool=(b.cool??2)-dt;if(b.cool>0)continue;const e=nearestFoe(b.x,b.z,42);if(!e||res.stone<1){b.cool=.5;continue}
-    b.cool=9/Math.sqrt(boost(b));res.stone--;arm.rotation.x=-1.2;const at=e.g.position.clone(),power=40*boost(b);
-    lob({x:b.x,y:b.g.position.y+7,z:b.z},at,()=>{for(const o of raid?.list||[])if(Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z)<2.6)o.hp-=power*(o.kind==='ram'?.5:1)})}
+  for(const b of builds){if(b.type!=='catapult'||!b.g.userData.arm)continue;const u=b.g.userData,arm=u.arm,cr=u.crew.userData.rig;
+    const back=arm.rotation.x>-.45;arm.rotation.x+=(-.5-arm.rotation.x)*Math.min(1,dt*(back?.55:0));if(u.swing>0){u.swing-=dt;arm.rotation.x=-.5+Math.sin((1-Math.max(0,u.swing)/.45)*Math.PI/2)*2.1}
+    u.stone.visible=!(b.cool>4);cr.armL.rotation.x=cr.armR.rotation.x=raid&&b.cool>1?-1.1+Math.sin(now*.012)*.5:0;
+    if(!raid)continue;b.cool=(b.cool??2)-dt;const e=nearestFoe(b.x,b.z,42);if(e)u.turn.rotation.y=Math.atan2(e.g.position.x-b.x,e.g.position.z-b.z);
+    if(b.cool>0)continue;if(!e||res.stone<1){b.cool=.5;continue}
+    b.cool=9/Math.sqrt(boost(b));res.stone--;u.swing=.45;const at=e.g.position.clone(),power=40*boost(b);
+    lob({x:b.x,y:b.g.position.y+8,z:b.z},at,()=>{for(const o of raid?.list||[])if(Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z)<2.6)o.hp-=power*(o.kind==='ram'?.5:1)})}
   for(let i=rocks.length-1;i>=0;i--){const r=rocks[i];r.t+=dt/1.1;const k=Math.min(1,r.t);r.m.position.set(r.from[0]+(r.to[0]-r.from[0])*k,r.from[1]+(r.to[1]+.4-r.from[1])*k+Math.sin(k*Math.PI)*8,r.from[2]+(r.to[2]-r.from[2])*k);r.m.rotation.x+=dt*6;
     if(k>=1){r.done?.();sfx('chop',r.to[0],r.to[2],.7);scene.remove(r.m);r.m.geometry.dispose();rocks.splice(i,1)}}
   if(campFire&&camp)animFire(campFire,1,now);if(lairFire&&!lairDone&&bridgeX!==null)animFire(lairFire,1,now);
-  townEvents();updateCaravan(dt);updateFires(dt,now);updateBoats(now);if((mapT-=1)<0){mapT=20;drawMap()}}
+  updateVenues(dt,now);updateBattle(dt);collectTax();townEvents();updateCaravan(dt);updateFires(dt,now);updateBoats(now);if((mapT-=1)<0){mapT=20;drawMap()}}
 function extrasSim(){const n=boats.filter(m=>m.visible).length;res.food+=.1*n;
   if(bridgeX!==null){const p=goldGroup.position,w=people.filter(q=>q.squad&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<7).length;if(w)res.gold=(res.gold||0)+.15*w}}
 
@@ -2053,7 +2121,7 @@ function hint(){const foe=raid?.list.find(e=>e.hp>0);if(foe)return['⚔️ Вр�
   const idle=builds.find(b=>TYPES[b.type].job&&b.type!=='townhall'&&!workersOf(b).length);if(idle)return['👤 Нет рабочих: '+TYPES[idle.type].n,idle];
   if(people.some(p=>!p.home))return['🏠 Постройте ещё дом',null];
   if(camp)return['☠️ Разбейте лагерь разбойников',camp];
-  if(caravan)return['🛒 Караван в пути',caravan.g.position];
+  if(caravan)return[caravan.s==='wait'?'🛒 Караван торгует у рынка':'🛒 Караван в пути',caravan.g.position];
   if(bridgeX===null)return['🌉 Постройте мост: за рекой золото',{x:0,z:river(0)}];
   const l=lairPos();if(l)return['☠️ Логово за рекой ждёт отряд',l];
   return['✅ Всё спокойно',null]}
@@ -2069,9 +2137,9 @@ function drawMap(){const hide=topOpen||$('menu')?.style.display==='grid';mapBox.
   if(camp)dot(camp.x,camp.z,'#8a100a',12);const l=lairPos();if(l)dot(l.x,l.z,'#8a100a',14);if(caravan)dot(caravan.g.position.x,caravan.g.position.z,'#48e06a',9);
   const[a,b]=mapXY(look.x,look.z);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(a,b,11,0,7);c.stroke()}
 
-function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,clock,n:people.length,age:people.map(p=>p.age),sex:people.map(p=>p.sex),partner:people.map(p=>p.partner),parent:people.map(p=>p.parent),ageDay:people.map(p=>p.ageDay),lastBirthDay,paths,warm:people.map(p=>p.warm?1:0),arm:people.map(p=>p.arm||0),armor:people.map(p=>p.armor?1:0),squad:people.map(p=>p.squad?1:0),sqAt:squadAt,mood:Math.round(mood),camp,nextCamp,bridgeX,lairDone,nextCaravan,walls:walls.map(w=>[...w.a,...w.b,Math.round(w.hp),w.gate,w.t||2]),dayN,nextRaid,seasonShift,raid_no,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want,b.arch,b.level])}))}catch(e){}}
+function save(){if(!res)return;try{localStorage.setItem('astrion-v1',JSON.stringify({res,tax,ration,clock,n:people.length,age:people.map(p=>p.age),sex:people.map(p=>p.sex),partner:people.map(p=>p.partner),parent:people.map(p=>p.parent),ageDay:people.map(p=>p.ageDay),lastBirthDay,paths,warm:people.map(p=>p.warm?1:0),arm:people.map(p=>p.arm||0),armor:people.map(p=>p.armor?1:0),squad:people.map(p=>p.squad?1:0),sqAt:squadAt,mood:Math.round(mood),camp,nextCamp,bridgeX,lairDone,nextCaravan,walls:walls.map(w=>[...w.a,...w.b,Math.round(w.hp),w.gate,w.t||2]),dayN,nextRaid,seasonShift,raid_no,w:people.map(p=>builds.indexOf(p.work)),b:builds.map(b=>[b.type,b.x,b.z,b.crop,b.want,b.arch,b.level])}))}catch(e){}}
 let data=null;try{data=JSON.parse(localStorage.getItem('astrion-v1'))}catch(e){}
-if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3],b[6]??(b[0]==='townhall'?2:1)));for(let i=0;i<data.n;i++)addPerson();(data.age||[]).forEach((v,i)=>{if(people[i]){people[i].age=v;people[i].g.scale.setScalar(v<16?.62+v*.024:1)}});(data.sex||[]).forEach((v,i)=>{if(people[i])people[i].sex=v});(data.partner||[]).forEach((v,i)=>{if(people[i])people[i].partner=v});(data.parent||[]).forEach((v,i)=>{if(people[i])people[i].parent=v});(data.ageDay||[]).forEach((v,i)=>{if(people[i])people[i].ageDay=v});lastBirthDay=data.lastBirthDay??-1;builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[6]?a[4]:a[4]*1.5,gate:a[5],t:a[6]||2}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;mood=data.mood??60;camp=data.camp||null;nextCamp=data.nextCamp??dayN+1;(data.armor||[]).forEach((v,i)=>{if(people[i])people[i].armor=!!v});(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.squad||[]).forEach((v,i)=>{if(people[i])people[i].squad=!!v});squadAt=data.sqAt||null;bridgeX=data.bridgeX??null;lairDone=!!data.lairDone;nextCaravan=data.nextCaravan||0;if(squadAt)flag.position.set(squadAt[0],H(...squadAt),squadAt[1]);(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('townhall',0,-14,true);place('house',-15,4,true);for(let i=0;i<4;i++)addPerson();say('Это ваш форт. Всё добытое несут сюда. Нажмите на него, чтобы улучшить до замка')}
+if(data){res={wood:120,stone:40,food:60,wheat:0,potato:0,carrot:0,flour:0,iron:0,gold:0,sword:0,bow:2,clay:0,leather:0,honey:0,planks:0,bread:0,ore:0,...data.res};clock=data.clock;tax=data.tax??1;ration=data.ration??1;paths=data.paths||[];data.b.forEach(b=>place(b[0]==='farm'?'plot':b[0],b[1],b[2],true,b[3],b[6]??(b[0]==='townhall'?2:1)));for(let i=0;i<data.n;i++)addPerson();(data.age||[]).forEach((v,i)=>{if(people[i]){people[i].age=v;people[i].g.scale.setScalar(v<16?.62+v*.024:1)}});(data.sex||[]).forEach((v,i)=>{if(people[i])people[i].sex=v});(data.partner||[]).forEach((v,i)=>{if(people[i])people[i].partner=v});(data.parent||[]).forEach((v,i)=>{if(people[i])people[i].parent=v});(data.ageDay||[]).forEach((v,i)=>{if(people[i])people[i].ageDay=v});lastBirthDay=data.lastBirthDay??-1;builds.forEach((b,i)=>{b.want=data.b[i][4]??2;b.arch=data.b[i][5]??0});walls=(data.walls||[]).map(a=>({a:[a[0],a[1]],b:[a[2],a[3]],hp:a[6]?a[4]:a[4]*1.5,gate:a[5],t:a[6]||2}));dayN=data.dayN||0;nextRaid=data.nextRaid??dayN+2;seasonShift=data.seasonShift||0;raid_no=data.raid_no||0;mood=data.mood??60;camp=data.camp||null;nextCamp=data.nextCamp??dayN+1;(data.armor||[]).forEach((v,i)=>{if(people[i])people[i].armor=!!v});(data.warm||[]).forEach((v,i)=>{if(v&&people[i])dress(people[i])});(data.arm||[]).forEach((v,i)=>{if(people[i])people[i].arm=v||null});(data.squad||[]).forEach((v,i)=>{if(people[i])people[i].squad=!!v});squadAt=data.sqAt||null;bridgeX=data.bridgeX??null;lairDone=!!data.lairDone;nextCaravan=data.nextCaravan||0;if(squadAt)flag.position.set(squadAt[0],H(...squadAt),squadAt[1]);(data.w||[]).forEach((w,i)=>{if(people[i]&&builds[w])setWork(people[i],builds[w])})}else{place('townhall',0,-14,true);place('house',-15,4,true);for(let i=0;i<4;i++)addPerson();say('Это ваш форт. Всё добытое несут сюда. Нажмите на него, чтобы улучшить до замка')}
 // старым деревням замок ставится бесплатно на свободном месте
 if(!builds.some(b=>b.type==='townhall')){let spot=null;for(let r=0;r<=100&&!spot;r+=4)for(let a=0;a<24&&!spot;a++){const x=Math.sin(a*Math.PI/12)*r,z=-Math.cos(a*Math.PI/12)*r;if(!spotError('townhall',x,z))spot=[x,z]}
   place('townhall',...(spot||[0,-40]),true,'wheat',2);say('У деревни теперь есть замок: всё добытое несут туда, пока нет склада и амбара')}
@@ -2094,8 +2162,9 @@ el.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.client
 el.onpointerup=e=>{ptr.delete(e.pointerId);if(moved>10||ptr.size||e.button===2)return;
  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
  if(sel){const h=ray.intersectObject(ground)[0];if(h&&(sel==='road'||sel==='erase'))roadTap(h.point.x,h.point.z);else if(h&&(sel==='wall'||sel==='gate'||sel==='unwall'||sel==='upwall'))wallTap(h.point.x,h.point.z);else if(h&&sel==='bridge')bridgeTap(h.point.x);else if(h&&sel==='squad')squadTap(h.point.x,h.point.z);else if(h&&sel==='move')moveTo(h.point.x,h.point.z);else if(h)place(sel,h.point.x,h.point.z);return}
- const h=ray.intersectObjects([...builds.map(b=>b.g),...people.map(p=>p.g),campGroup,lairGroup],true)[0];if(!h)return;
+ const h=ray.intersectObjects([...builds.map(b=>b.g),...people.map(p=>p.g),campGroup,lairGroup,...(caravan?[caravan.g,...caravan.tail.map(f=>f.g)]:[])],true)[0];if(!h)return;
  let o=h.object;while(o.parent!==scene)o=o.parent;
+ if(caravan&&(o===caravan.g||caravan.tail.some(f=>f.g===o)))return showCaravan();
  if(o===campGroup)return showCamp();
  if(o===lairGroup)return say('Логово за рекой: соберите 5+ бойцов, «⚔️ Отряд» и коснитесь логова');
  const p=people.find(p=>p.g===o);if(p)say(`${p.name}, ${p.age} лет · ${p.job} · ${p.home?'есть жильё':'без жилья'}`);else if(o.userData.b){
@@ -2140,7 +2209,7 @@ else if(p.work.type==='lumber'){}else if(atIndoorWork&&TYPES[p.work.type]?.res&&
 function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/1000,.1);last=now;const dt=real*speed;acc+=dt;while(acc>=1){sim();acc--}
  clock=(clock+dt/300)%1;let day=THREE.MathUtils.clamp(Math.sin((clock-.25)*Math.PI*2)+.4,.12,1);
  if(alarm())day=Math.max(day,.45);
- sky.set(0x0b1330).lerp(C.set(0x9fc3e6),day);scene.fog.color.copy(sky);sun.intensity=1.8*day+.2;hemi.intensity=2.4*day+.6;amb.intensity=.45*day+.15;
+ sky.set(0x0b1330).lerp(C.set(0x9fc3e6),day);scene.fog.color.copy(sky);sun.intensity=2.1*day+.2;hemi.intensity=2.6*day+.6;amb.intensity=.45*day+.15;
  sun.target.position.copy(look);sun.position.set(look.x+Math.cos((clock-.25)*Math.PI*2)*120,look.y+140,look.z+60);
  const kx=(keys.KeyA?1:0)-(keys.KeyD?1:0),kz=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(kx||kz)pan(kx*600*dt,kz*600*dt);if(keys.KeyQ)yaw+=dt;if(keys.KeyE)yaw-=dt;
  for(const p of people){
@@ -2162,7 +2231,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
   }else if(p.haul){
    p.atWork=false;p.phase='outside';p.inside=false;p.currentTarget=null;p.g.visible=true;p.haul.t+=dt;[tx,tz]=doorOf(p.haul.to);[tx,tz]=aroundCastle(g,p.haul.to,tx,tz);
    if(Math.hypot(tx-g.x,tz-g.z)<1.2||p.haul.t>45){p.item.visible=false;p.haul=null}
-  }else if(atTavern(p)){const t=tavern();p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;tx=t.x+(p.slot%4-1.5)*1.3;tz=t.z+3.8+(p.slot%3)*.6;if(Math.hypot(tx-g.x,tz-g.z)<.3)p.g.rotation.y=Math.PI;
+  }else if(atTavern(p)){const t=tavern();p.atWork=false;p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;tx=t.x+(p.slot%4-1.5)*1.3;tz=t.z+4.7+(p.slot%3)*.6;if(Math.hypot(tx-g.x,tz-g.z)<.3)p.g.rotation.y=Math.PI;
   }else if(p.work?.type==='lumber'){
    [tx,tz]=lumberjack(p,wdt);
   }else if(p.work?.type==='quarry'){
