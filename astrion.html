@@ -1258,20 +1258,32 @@ function addPerson(){
  people.push({g,slot:i,name:names[i%10]+(i>9?' '+i:''),age:18+i*7%40,sex:i%2?'male':'female',partner:null,parent:null,ageDay:dayN||0,job:'Без работы',work:null,home:null,atWork:false,t:rnd()*9,inside:false,phase:'outside',taskTimer:0,door:null,stuckTimer:0,lastX:g.position.x,lastZ:g.position.z,rig:{armL,armR,legL,legR,head,torso},stuck:0,lx:0,lz:0});
  bake(g,[head,torso],true);
 }
-function spotError(type,x,z,self){const h=H(x,z);
+// настоящие размеры моделей [x−,x+,z−,z+]: здания можно ставить стена к стене
+const SIZE={house:[-1.7,1.7,-1.5,1.8],lumber:[-3.1,3.5,-3.6,3.1],plot:[-4.1,4.1,-4.1,4.1],mill:[-2.6,2.2,-1.7,1.8],bakery:[-2.3,2.3,-2.2,2.3],coop:[-2.9,2.9,-2.4,2.4],sheep:[-2.9,2.9,-2.4,2.4],fisher:[-2,2,-1.5,1.5],canteen:[-2.6,2.6,-3.8,2.3],hunter:[-1.8,2.4,-1.7,1.6],barn:[-2.9,3.4,-2.9,5.3],warehouse:[-2.8,2.8,-2.3,2.9],quarry:[-4.1,4.2,-4.2,4.3],well:[-1.9,1.9,-1.9,1.9],forge:[-3,3,-2.4,2.6],apiary:[-2.8,2.8,-2.4,2.4],workshop:[-3,3.3,-1.9,1.9],mine:[-3,3.1,-2.9,2.6],armory:[-2.5,2.5,-3.2,2.5],bowyer:[-2.5,2.5,-3.2,2.4],barracks:[-3.8,3.8,-3.6,3.1],townhall:[-5.7,5.7,-5.2,5.2],market:[-3.5,3.5,-2.5,2.5],tower:[-2.2,2.2,-2.2,2.2],pigpen:[-3.3,3.3,-3,2.8],cowpen:[-3.6,3.6,-3.1,3.2],dairy:[-3.7,4,-2.7,3.1],stable:[-3.6,3.6,-2.9,3.2],tavern:[-2.8,2.8,-2.1,3.3],church:[-2.5,2.5,-2.8,3],catapult:[-2,2,-2,2.1]};
+const rectOf=(type,x,z)=>{const s=SIZE[type]||[-3,3,-2.6,2.6];return[x+s[0],x+s[1],z+s[2],z+s[3]]};
+const inRect=(r,x,z,pad)=>x>r[0]-pad&&x<r[1]+pad&&z>r[2]-pad&&z<r[3]+pad;
+const lineHits=(r,ax,az,bx,bz,pad)=>{for(let i=0;i<=24;i++)if(inRect(r,ax+(bx-ax)*i/24,az+(bz-az)*i/24,pad))return true;return false};
+// если коснулись рядом с соседом, здание само прижимается к нему
+function snapSpot(type,x,z,self){for(let pass=0;pass<3;pass++)for(const b of builds){if(b===self)continue;
+    const m=rectOf(type,x,z),o=rectOf(b.type,b.x,b.z),gx=Math.max(o[0]-m[1],m[0]-o[1]),gz=Math.max(o[2]-m[3],m[2]-o[3]);
+    if(gx>1.8||gz>1.8||(gx>=-.05&&gz>=-.05)||(Math.abs(gx)<.02&&gz<0)||(Math.abs(gz)<.02&&gx<0))continue;
+    const alongX=gx>gz;if(Math.abs(alongX?gx:gz)>3)continue;
+    if(alongX){x+=x>b.x?o[1]-m[0]:o[0]-m[1];if(Math.abs(z-b.z)<1.3)z=b.z}else{z+=z>b.z?o[3]-m[2]:o[2]-m[3];if(Math.abs(x-b.x)<1.3)x=b.x}}
+  return[x,z]}
+function spotError(type,x,z,self){const h=H(x,z),r=rectOf(type,x,z);
  if(h<2||h>20||Math.abs(H(x+3,z)-h)>1.8||Math.abs(H(x,z+3)-h)>1.8)return 'Здесь нельзя: вода или крутой склон';
  if(type==='fisher'&&Math.abs(z-river(x))>28)return 'Хижину рыбака ставьте у реки';
- const big=t=>t==='townhall'||t==='barracks',gap=(a,b)=>a==='townhall'||b==='townhall'?13.5:big(a)||big(b)?11:9;
  if(type==='townhall'&&builds.some(b=>b!==self&&b.type==='townhall'))return 'Замок уже есть: в деревне один король';
- if(builds.some(b=>b!==self&&Math.hypot(b.x-x,b.z-z)<(type==='plot'&&b.type==='plot'?7.8:gap(type,b.type)))||trees.some((t,i)=>!felled.has(i)&&Math.hypot(t[0]-x,t[2]-z)<4))return 'Место занято';
- const c=TYPES[type].col||[3,2.6];if(walls.some(w=>{for(let i=0;i<=4;i++)if(Math.abs(w.a[0]+(w.b[0]-w.a[0])*i/4-x)<c[0]&&Math.abs(w.a[1]+(w.b[1]-w.a[1])*i/4-z)<c[1])return true;return false}))return 'Здесь стена';
+ if(builds.some(b=>{if(b===self)return false;const o=rectOf(b.type,b.x,b.z);return Math.min(r[1],o[1])-Math.max(r[0],o[0])>.25&&Math.min(r[3],o[3])-Math.max(r[2],o[2])>.25}))return 'Место занято зданием';
+ if(trees.some((t,i)=>!felled.has(i)&&inRect(r,t[0],t[2],.6)))return 'Мешает дерево';
+ if(walls.some(w=>lineHits(r,w.a[0],w.a[1],w.b[0],w.b[1],.1)))return 'Здесь стена';
  if(type==='lumber'&&!trees.some(t=>Math.hypot(t[0]-x,t[2]-z)<22))return 'Лесопилке нужен лес рядом';
- if(paths.some(q=>segDist(x,z,q)<(type==='plot'?5:3)))return 'Здесь проходит дорожка: сначала уберите её';
+ if(paths.some(q=>lineHits(r,q[0],q[1],q[2],q[3],.2)))return 'Здесь проходит дорожка: сначала уберите её';
  return null}
 let movingB=null,armedB=null,armedUntil=0;
 // перенос бесплатный: работники, культура и настройки остаются
 function moveTo(x,z){const b=movingB;if(!b||!builds.includes(b))return choose(null,'Нечего переносить');
- const bad=spotError(b.type,x,z,b);if(bad)return say(bad);
+ [x,z]=snapSpot(b.type,x,z,b);const bad=spotError(b.type,x,z,b);if(bad)return say(bad);
  const staffed=workersOf(b);for(const p of staffed)setWork(p,null);
  b.x=x;b.z=z;b.g.position.set(x,H(x,z),z);for(const p of staffed)setWork(p,b);
  for(const p of people){if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}if(p.home===b){p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}}
@@ -1280,16 +1292,16 @@ const refund=b=>[Math.floor(TYPES[b.type].w/2),Math.floor((TYPES[b.type].st||0)/
 function demolish(b){const i=builds.indexOf(b);if(i<0||b.type==='townhall')return;const [w,st]=refund(b);
  for(const p of people){if(p.work===b)setWork(p,null);if(p.home===b){p.home=null;p.phase='outside';p.currentTarget=null;p.inside=false;p.g.visible=true}if(p.haul&&p.haul.to===b){p.haul=null;if(p.item)p.item.visible=false}}
  builds.splice(i,1);scene.remove(b.g);res.wood+=w;res.stone+=st;assign();save();ui();showStaff(false);say('Снесено: '+TYPES[b.type].n+' · вернулось 🪵'+w+(st?' 🪨'+st:''))}
-function place(type,x,z,free,crop,level=1){const T=TYPES[type],h=H(x,z);
+function place(type,x,z,free,crop,level=1){const T=TYPES[type];
  if(!free&&(UNLOCK[type]||1)>castleLevel())return say(T.n+': сначала улучшите замок (нужен '+CASTLE_NAME[UNLOCK[type]-1]+')');
  if(!free){
   if(res.wood<T.w)return say('Не хватает древесины: есть '+ (res.wood|0) +', нужно '+T.w+' (ещё '+(T.w-(res.wood|0))+')');
   if((T.st||0)>res.stone)return say('Не хватает камня: есть '+(res.stone|0)+', нужно '+T.st+' (ещё '+(T.st-(res.stone|0))+')');
-  const bad=spotError(type,x,z);if(bad)return say(bad);
+  [x,z]=snapSpot(type,x,z);const bad=spotError(type,x,z);if(bad)return say(bad);
   res.wood-=T.w;res.stone-=T.st||0
   if(navigator.vibrate)navigator.vibrate(30);
 }
- const g=new THREE.Group();g.userData.level=level;T.make(g);g.position.set(x,h,z);scene.add(g);const b={type,x,z,g,crop:crop||cropSel||'wheat',want:1,level,arch:free?0:1};g.userData.b=b;decorate(b);g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){
+ const g=new THREE.Group();g.userData.level=level;T.make(g);g.position.set(x,H(x,z),z);scene.add(g);const b={type,x,z,g,crop:crop||cropSel||'wheat',want:1,level,arch:free?0:1};g.userData.b=b;decorate(b);g.traverse(o=>{if(o.name==='astrion_door'){g.userData.door=o;o.userData.open=-1.18;o.userData.closed=0;o.userData.wantOpen=false}});builds.push(b);if(!free){
    assign();
    if(type==='quarry'&&!people.some(p=>p.work===builds[builds.length-1])){
     const cap=builds.filter(b=>b.type==='house').length*4;
@@ -1314,7 +1326,7 @@ function markSprite(text,bg,size){const c=document.createElement('canvas');c.wid
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));m.scale.setScalar(size);m.renderOrder=10;return m}
 // внешний вид растёт вместе с уровнем
 function decorate(b){if(b.g.userData.deco){b.g.remove(b.g.userData.deco);b.g.userData.deco=null}const L=lvl(b);if(!upgradable(b)||L<2)return;
-  const big=['warehouse','barn','dairy','cowpen'].includes(b.type),col=b.type==='plot'?[3.9,3.2]:TYPES[b.type].col||(big?[3.4,2.9]:[3,2.5]),rx=col[0]+.35,rz=col[1]+.45,d=new THREE.Group(),h=L===3?3.8:2.9;
+  const big=['warehouse','barn','dairy','cowpen'].includes(b.type),col=b.type==='plot'?[3.9,3.2]:TYPES[b.type].col||(big?[3.4,2.9]:[3,2.5]),sz0=SIZE[b.type],rx=sz0?Math.min(-sz0[0],sz0[1])+.05:col[0],rz=sz0?Math.min(-sz0[2],sz0[3])+.05:col[1],d=new THREE.Group(),h=L===3?3.8:2.9;
   for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*rx,z=sz*rz;
     part(d,box(.55,L===3?1.1:.45,.55),0x9a948a,x,L===3?.55:.22,z);part(d,box(.14,h,.14),0x6b4a2c,x,h/2,z);
     part(d,box(.75,.46,.06),L===3?0xc0392b:0x2f6fd0,x-sx*.42,h-.28,z);
@@ -2223,7 +2235,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
     if(onBridge(x,z))return false;
     const skipColl=p.squad||p.bucket||(p.phase==='entering'||p.phase==='leaving'||p.phase==='inside')||target?.type==='plot'||p.haul?.t>12||p.lj?.t>12||p.qm?.t>12||p.work?.type==='plot'||p.eat?.walk>10||['hunter','mine','barracks','townhall','tower'].includes(p.work?.type);
     if(!skipColl)for(const b of builds){
-     if(b===target||b===p.haul?.to||b===p.qm?.to||b===p.eat?.c||(p.eat&&b===p.work))continue;
+     if(b===target||b===p.haul?.to||b===p.qm?.to||b===p.eat?.c||(p.eat&&b===p.work)||[target,p.haul?.to,p.eat?.c].some(q=>q&&Math.abs(b.x-q.x)<8&&Math.abs(b.z-q.z)<8))continue;
      const col=TYPES[b.type].col,rx=col?col[0]:b.type==='house'?2.8:b.type==='lumber'?4.2:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?3.4:b.type==='quarry'?2.5:(b.type==='farm'||b.type==='plot')?0:3.3;
      const rz=col?col[1]:b.type==='house'?2.25:b.type==='lumber'?2.0:(b.type==='warehouse'||b.type==='barn'||b.type==='dairy'||b.type==='cowpen')?2.8:b.type==='quarry'?2.1:(b.type==='farm'||b.type==='plot')?0:1.8;
      if(rx<=0||rz<=0)continue;
