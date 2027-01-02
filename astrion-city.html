@@ -1,22 +1,13 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASTRION City · Dairy Build 5</title>
 <script>
-const BUILD='2027.01.02-v19';const get=f=>fetch(f+'?v='+BUILD,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.text()});
+const BUILD='2027.01.02-v20';const get=f=>fetch(f+'?v='+BUILD,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.text()});
 function build(game,hd,village){
  const fx=eval(hd.match(/const fx=(\[[\s\S]*?\]\]);\nfetch/)[1]);
  const swap=(s,a,b)=>{if(!s.includes(a)){console.warn('swap skip:',a.slice(0,60));return s}return s.replace(a,()=>b)};
  let s=game;for(const[a,b]of fx)s=swap(s,a,b);
  s=s.replace("['house','home_A',5],","");
  s=s.replace("b.type==='house'&&b.g.children[0]?.type==='Group'","false");
- const code=village.slice(village.indexOf('function tex('),village.indexOf('// 1 хижина'));
- const list="[{w:4.6,d:3.8,rise:2.4,wall:logs,roof:straw,frame:false,chimney:false},{w:7.8,d:5.8,rise:2.8,wall:white,roof:red},{w:6.5,d:5,floors:2,rise:3.2,wall:ochre,roof:brown,doorX:-1.6},{w:11,d:5,rise:2.4,wall:white,roof:slate,doorX:2},{w:8.5,d:6.5,floors:2,rise:3,wall:masonry,roof:slate,frame:false},{w:7,d:5,rise:2.7,wall:ochre,roof:green,doorX:-2,wing:true}]";
- s=swap(s,"// камера",`const Houses=(()=>{${code}
-const list=${list};
-return{glass,make(n){smoke.length=0;const c=list[n%6],h=house(c);if(c.wing){const w=house({w:3.6,d:3.6,rise:1.8,wall:logs,roof:green,chimney:false,frame:false});w.position.set(2.2,0,3.6);w.rotation.y=Math.PI/2;h.add(w)}
-h.userData.puffs=smoke.flatMap(([g,x,y,z])=>[0,1,2,3].map(i=>{const m=add(new THREE.SphereGeometry(.3,6,5),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.35,depthWrite:false}),x,y,z,g);m.castShadow=false;return{m,x,y,i}}));h.scale.setScalar(.6);return h}}})();
-TYPES.house.make=g=>{const hs=builds.filter(b=>b.type==='house');let n=hs.findIndex(b=>b.g===g);if(n<0)n=hs.length;const h=Houses.make(n+1);g.add(h);g.userData.puffs=h.userData.puffs;h.traverse(o=>{if(o.name==='astrion_door')g.userData.door=o});const w=h.children[1];w.material=w.material.clone();g.userData.interiorWall=w};
-for(const b of builds)if(b.type==='house'){b.g.clear();TYPES.house.make(b.g)}
-// камера`);
- return swap(s,"camUpdate();R.render(scene,cam)","Houses.glass.emissiveIntensity=day<.35?1.8:0;for(const b of builds)for(const p of b.g.userData.puffs||[]){const t=(now*.0002+p.i/4)%1;p.m.position.x=p.x+t*t*2;p.m.position.y=p.y+t*3;p.m.scale.setScalar(.4+t*1.3)}camUpdate();R.render(scene,cam)");
+ return s;
 }
 if(typeof document!=='undefined')Promise.all(['astrion.html','astrion-hd.html','village.html'].map(get)).then(a=>{const s=build(...a);document.open();document.write(s);document.close()}).catch(e=>{document.body.textContent='Ошибка загрузки: '+(e&&e.stack?e.stack:e.message);});
 </script>
