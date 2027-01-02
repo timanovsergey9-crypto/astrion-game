@@ -215,18 +215,55 @@ function farmer(p,dt){const b=p.work,g=p.g.position,crew=people.filter(q=>q.work
  if(b.stage==='grow'){tx=b.x-2+n*4;tz=b.z+3.2}
  const there=Math.hypot(tx-g.x,tz-g.z)<1.2;
  if(there&&b.stage==='sow'){b.prog+=dt/12;if(b.prog>=1){b.stage='grow';b.prog=0;b.grow=0}}
- else if(there&&b.stage==='ripe'){b.prog+=dt/14;if(b.prog>=1){const c=b.crop||'wheat',y=(CROPS[c]||CROPS.wheat).yield;res[c]=(res[c]||0)+y;if(c==='wheat')res.food+=y*.5;b.stage='sow';b.prog=0;for(const q of crew){q.atWork=false;startHaul(q)}}}
+ else if(there&&b.stage==='ripe'){b.prog+=dt/14;if(b.prog>=1){const c=b.crop||'wheat';if(c==='wheat'){const t=storeFor(b.x,b.z,['granary']);if(t?.type==='granary')t.g.userData.threshT=60}const y=(CROPS[c]||CROPS.wheat).yield;res[c]=(res[c]||0)+y;if(c==='wheat')res.food+=y*.5;b.stage='sow';b.prog=0;for(const q of crew){q.atWork=false;startHaul(q)}}}
  p.atWork=there&&b.stage!=='grow';p.inside=false;p.phase='outside';p.currentTarget=null;p.g.visible=true;
- hold(p,'hoe',b.stage!=='grow',a=>{p.rig.armR.add(a);part(a,box(.05,.05,.85),0x8b6038,0,-.48,.32);part(a,box(.3,.07,.16),0x8d969b,0,-.5,.76)});
+ const mow=b.stage==='ripe'&&(b.crop||'wheat')==='wheat';
+ hold(p,'scythe',mow,a=>{p.rig.armR.add(a);part(a,box(.05,.05,1.15),0x8b6038,0,-.48,.45);part(a,box(.75,.03,.13),0xc9d2d8,-.34,-.5,1)});
+ hold(p,'hoe',b.stage!=='grow'&&!mow,a=>{p.rig.armR.add(a);part(a,box(.05,.05,.85),0x8b6038,0,-.48,.32);part(a,box(.3,.07,.16),0x8d969b,0,-.5,.76)});
  return[tx,tz]}
-function updateFields(dt){const o=new THREE.Object3D(),col=new THREE.Color();
- for(const b of builds){const m=b.g.userData.crops;if(!m)continue;b.stage??='sow';b.prog??=0;
+// ---------- растения: колосья, ботва, морковь, снопы ----------
+const cropGeos={},FIELD_ROWS=4,FIELD_COLS=30;
+function cropGeo(name){if(cropGeos[name])return cropGeos[name];const list=[],add=(geo,x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.scale.set(sx,sy,sz);list.push(m)};
+  const C=(a,b,h,n=5)=>new THREE.CylinderGeometry(a,b,h,n),S=(r,a=7,b=5)=>new THREE.SphereGeometry(r,a,b),I=r=>new THREE.IcosahedronGeometry(r,0);
+  const tufts=[[0,0],[.11,.07],[-.1,.09],[.08,-.11],[-.09,-.08],[.02,.14],[-.15,0]];
+  if(name==='wheat')for(const[x,z]of tufts){add(C(.009,.014,.9),x*1.25,.45,z*1.25,z*.6,-x*.6);add(C(.004,.012,.35,4),x*1.1,.35,z*1.1,z*3,-x*3)}
+  if(name==='wheatTop')for(const[x,z]of tufts){add(S(.035),x*1.52,.97,z*1.52,z*.9,-x*.9,.8,2.6,.8);add(C(.002,.006,.18,3),x*1.66,1.1,z*1.66,z,-x)}
+  if(name==='potato')for(const[x,y,z,r]of[[0,.55,0,.3],[.2,.35,.1,.22],[-.2,.38,.05,.23],[.05,.32,-.2,.2],[-.08,.3,.2,.2],[.15,.62,-.08,.18],[-.14,.66,-.1,.17]])add(I(r),x,y,z,x*3,z*3,1,.85,1);
+  if(name==='potatoTop')for(const[x,z]of[[.05,0],[.2,.1],[-.17,.05],[.02,-.17]])add(S(.045,6,4),x,.9,z,0,0,1,.7,1);
+  if(name==='carrot')for(const[x,z]of tufts.slice(0,6)){add(new THREE.ConeGeometry(.045,.85,4),x*.9,.5,z*.9,z*3,-x*3);add(I(.06),x*2,.85,z*2)}
+  if(name==='carrotTop')add(C(.1,.04,.22,7),0,.06,0);
+  if(name==='sheaf'){for(let i=0;i<11;i++){const a=i*2.4,r=.05+(i%3)*.035;add(C(.012,.02,.85),Math.cos(a)*r,.42,Math.sin(a)*r,Math.sin(a)*.22,-Math.cos(a)*.22);add(S(.04,6,4),Math.cos(a)*(r+.09),.88,Math.sin(a)*(r+.09),0,0,.8,2.2,.8)}add(new THREE.TorusGeometry(.11,.028,5,10),0,.42,0,Math.PI/2)}
+  if(name==='potatoPile')for(const[x,y,z]of[[0,.08,0],[.15,.07,.06],[-.14,.07,.04],[.03,.07,-.15],[-.03,.07,.16],[.04,.18,.02],[-.07,.17,-.05]])add(S(.1),x,y,z,0,0,1.15,.8,.9);
+  if(name==='carrotPile')for(let i=0;i<7;i++){add(new THREE.ConeGeometry(.06,.34,6),(i%4)*.1-.15,.07+(i/4|0)*.08,(i%2)*.06,Math.PI/2,0);add(I(.05),(i%4)*.1-.15,.07+(i/4|0)*.08,-.2+(i%2)*.06)}
+  return cropGeos[name]=merge(list)}
+const cropMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,flatShading:true});
+function fieldMeshes(g){const make=(name,n)=>{const m=new THREE.InstancedMesh(cropGeo(name),cropMat,n);m.castShadow=true;m.receiveShadow=true;m.visible=false;m.frustumCulled=false;g.add(m);return m},N=FIELD_ROWS*FIELD_COLS;
+  g.userData.crops=make('wheat',N);g.userData.tops=make('wheatTop',N);g.userData.sheaves=make('sheaf',12)}
+function updateFields(dt){const o=new THREE.Object3D(),col=new THREE.Color(),top=new THREE.Color(),now=performance.now()*.001,mix=(a,b,k)=>col.setHex(a).lerp(top.setHex(b),k);
+ for(const b of builds){const u=b.g.userData,m=u.crops;if(!m)continue;b.stage??='sow';b.prog??=0;
   if(b.stage==='grow'){b.grow+=season()===3?0:dt/25;if(b.grow>=1){b.stage='ripe';b.prog=0}}
-  const c=CROPS[b.crop]||CROPS.wheat;col.set(c.color);if(b.stage!=='ripe'&&b.crop!=='carrot')col.lerp(new THREE.Color(0x6fae3f),b.stage==='grow'?1-b.grow:1);
-  for(let i=0;i<60;i++){const row=i/15|0,k=i%15,at=(row+(row%2?14-k:k)/15)/4;
-   let size=b.stage==='sow'?(at<b.prog?.15:0):b.stage==='grow'?.15+.85*b.grow:(at<b.prog?0:1);
-   o.position.set(-3.3+k*.47,.2+c.h*size/2,-2.72+row*1.5);o.scale.set(c.w*size,c.h*size,c.w*size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col)}
-  m.visible=true;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+  const crop=b.crop||'wheat',wheat=crop==='wheat',pot=crop==='potato';
+  if(u.kind!==crop){u.kind=crop;m.geometry=cropGeo(crop);u.tops.geometry=cropGeo(crop+'Top');u.sheaves.geometry=cropGeo(wheat?'sheaf':crop+'Pile')}
+  for(let i=0;i<FIELD_ROWS*FIELD_COLS;i++){const row=i/FIELD_COLS|0,k=i%FIELD_COLS,at=(row+(row%2?FIELD_COLS-1-k:k)/FIELD_COLS)/FIELD_ROWS,x=-3.35+k*(6.7/(FIELD_COLS-1)),z=-2.72+row*1.5+((k*7)%5-2)*.04;
+   // g — зрелость куста: растёт волной от одного края поля к другому
+   let g=0,size=0,h=1,w=1,cut=false,head=0;
+   if(b.stage==='sow'){if(at<b.prog){g=0;size=.14}}
+   else if(b.stage==='grow'){g=Math.max(0,Math.min(1,b.grow*1.6-(x+3.35)/6.7*.6));size=.14+.86*g;head=Math.max(0,(g-.65)/.35)}
+   else{g=1;size=1;head=1;cut=at<b.prog}
+   const wind=g>.4&&!cut?Math.sin(now*2.2+x*1.3+row)*.09*g:0;
+   if(wheat){h=cut?.16:.9*size;w=.35+.65*size;mix(0x6fae3f,0xd9b44a,Math.max(0,(g-.6)/.4));if(cut)col.setHex(0xc4a457)}
+   else if(pot){const here=k%3===0;h=cut?0:.55*size;w=here?(.25+.9*size):0;if(!here){h=0}mix(0x86c451,0x3f7a30,g)}
+   else{const here=k%2===0;h=cut?0:.55*size;w=here?.35+.75*size:0;mix(0x8fd04f,0x4f9a32,g)}
+   o.position.set(x,.2,z);o.rotation.set(0,(i*2.4)%6.28,0);o.rotateOnWorldAxis(cropAxis,wind);o.scale.set(w,h,w);if(!size||!w||!h)o.scale.setScalar(0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col);
+   if(wheat){if(!head||cut)o.scale.setScalar(0);mix(0xa8c25a,0xf0c95a,Math.max(0,(g-.7)/.3))}
+   else{const s=cut||!head||!w?0:pot?w*head:head;o.scale.set(s,pot?h:head,s);o.position.y=pot?.2:.2;col.setHex(pot?(k%2?0xf4f1e8:0xc9a4e0):0xe8761f)}
+   o.updateMatrix();u.tops.setMatrixAt(i,o.matrix);u.tops.setColorAt(i,col)}
+  // снопы (корзины урожая) остаются за жнецами и лежат, пока не увезут
+  if(b.stage==='ripe'){u.stack=Math.floor(b.prog*12);u.keep=20}else if(u.stack&&(u.keep-=dt)<=0)u.stack=0;
+  col.setHex(wheat?0xe0bb55:pot?0xb8905a:0xe8761f);
+  for(let i=0;i<12;i++){const row=i/3|0,n=i%3;o.position.set((row%2?2.2-n*2.2:-2.2+n*2.2),.18,-2.72+row*1.5+.65);o.rotation.set(0,i*1.9,0);o.scale.setScalar(i<(u.stack||0)?1:0);o.updateMatrix();u.sheaves.setMatrixAt(i,o.matrix);u.sheaves.setColorAt(i,col)}
+  for(const q of[m,u.tops,u.sheaves]){q.visible=true;q.instanceMatrix.needsUpdate=true;if(q.instanceColor)q.instanceColor.needsUpdate=true}}}
+const cropAxis=new V(0,0,1);
 const TEND={coop:{time:12,food:8},sheep:{time:18,food:4,wool:3},fisher:{time:14,fish:4},cowpen:{time:12,milk:4},pigpen:{time:22,meat:3},mine:{time:10,ore:3}};
 function bank(b){const dir=Math.sign(river(b.x)-b.z)||1;let z=b.z;while(H(b.x,z)>1.05&&Math.abs(z-b.z)<30)z+=dir*.5;return[z,dir]}
 function tender(p,dt){const b=p.work,g=p.g.position,c=TEND[b.type],n=Math.max(0,workersOf(b).indexOf(p));if(!p.tn||p.tn.b!==b)p.tn={b,t:0};
@@ -498,8 +535,7 @@ const TYPES={
     part(g,new THREE.BoxGeometry(.12,.65,.12),0x76502e,x,.32,z);
   }
   for(const z of[-4,4])part(g,new THREE.BoxGeometry(8,.09,.09),0x8a6038,0,.62,z);
-  const crops=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,6),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),60);
-  crops.castShadow=true;crops.visible=false;g.add(crops);g.userData.crops=crops;
+  fieldMeshes(g);
 }},
  mill:{n:'Мельница',w:35,st:15,job:'Мельник',res:'flour',rate:.4,make:g=>{
   // Новая каменная башня, деревянная надстройка и четыре парусных крыла.
@@ -541,6 +577,8 @@ const TYPES={
   for(const x of[-1.4,1.4]){part(g,box(.86,.86,.08),wood,x,1.6,2.03);part(g,box(.68,.68,.06),0xffd98a,x,1.6,2.08);part(g,box(.07,.68,.04),wood,x,1.6,2.12)}
   part(g,box(1,.62,.08),wood,0,2.45,2.12);part(g,new THREE.SphereGeometry(.26,10,8),0xd99a45,0,2.45,2.18).scale.set(1.4,.75,.5);
   const door=new THREE.Group();door.name='astrion_door';door.position.set(-.5,.3,2.06);g.add(door);part(door,box(1,1.75,.12),0x6e4a2b,.5,.88,0);
+  part(g,box(1.5,.08,.55),0x9a7044,1.4,.95,2.55);for(const x of[.75,2.05])part(g,box(.08,.65,.45),wood,x,.62,2.55);
+  g.userData.loaves=Array.from({length:10},(_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:i%3?0xcf8a38:0xdca24e,roughness:.8}));m.position.set(.85+(i%5)*.28,1.08+(i/5|0)*.14,2.5+(i/5|0)*.06);m.scale.set(.95,.7,1.35);g.add(m);return m});
   g.userData.smoke=[0,1,2,3].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xe6e6e6,transparent:true,opacity:.4,depthWrite:false}));m.visible=false;g.add(m);return m});
 }}, coop:{n:'Курятник',w:18,st:0,job:'Птичник',make:g=>{
   yard(g);const hut=new THREE.Group();hut.position.set(-1.3,0,-1.3);g.add(hut);
@@ -782,7 +820,13 @@ const TYPES={
   part(g,box(4.8,.16,2.6),beam,0,2.92,-.4);const roof=new THREE.Group();roof.position.z=-.4;g.add(roof);tileRoof(roof,4.6,2.5,3,1.5,[0xb08a3e,0xc29a48,0x9c7a32],wood);
   part(g,box(1,1.4,.1),0x2a1a10,0,1.6,.82);part(g,box(1.3,.12,1.1),beam,0,.5,2.2).rotation.x=.45;
   g.userData.sacks=Array.from({length:12},(_,i)=>{const a=new THREE.Group();a.position.set(-2.1+(i%6)*.84,1.18+(i/6|0)*.08,1.15+(i/6|0)*.42);if(Math.abs(a.position.x)<.6)a.position.x+=a.position.x<0?-.4:.4;g.add(a);
-    part(a,new THREE.SphereGeometry(.3,10,8),sack,0,0,0).scale.set(1,1.25,.85);part(a,new THREE.CylinderGeometry(.07,.13,.16,8),sack,0,.4,0);part(a,new THREE.CylinderGeometry(.09,.09,.04,8),beam,0,.38,0);return a})}},
+    part(a,new THREE.SphereGeometry(.3,10,8),sack,0,0,0).scale.set(1,1.25,.85);part(a,new THREE.CylinderGeometry(.07,.13,.16,8),sack,0,.4,0);part(a,new THREE.CylinderGeometry(.09,.09,.04,8),beam,0,.38,0);return a});
+  part(g,new THREE.CylinderGeometry(1.25,1.3,.1,20),0xb09a6a,3.5,.08,.9);
+  const man=figure(g,3.15,.1,.9,Math.PI/2,{tunic:0x8a6a3a,hat:'straw',beard:true,apron:0xcdbb94}),r=man.userData.rig,flail=new THREE.Group(),tip=new THREE.Group();r.armR.add(flail);
+  part(flail,box(.05,.05,.9),0x8b6038,0,-.48,.38);tip.position.set(0,-.48,.84);flail.add(tip);part(tip,box(.07,.07,.5),0x5a3b24,0,0,.25);man.userData.tip=tip;g.userData.man=man;
+  const straw=new THREE.Group();g.add(straw);g.userData.straw=straw;for(const[x,z,a]of[[4,.7,0],[4.05,1.25,.5],[3.7,.3,-.4]]){const q=new THREE.Mesh(cropGeo('sheaf'),new THREE.MeshStandardMaterial({color:0xe0bb55,roughness:.95}));q.position.set(x,.25,z);q.rotation.set(0,a,1.45);straw.add(q)}
+  g.userData.chaff=Array.from({length:14},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.035,5,4),new THREE.MeshBasicMaterial({color:0xf3d27a}));g.add(m);return m});
+  const heap=new THREE.Mesh(new THREE.ConeGeometry(.55,.5,12),new THREE.MeshStandardMaterial({color:0xe3b64a,roughness:1}));heap.position.set(4,.35,1.75);g.add(heap);g.userData.heap=heap}},
  oilwell:{n:'Нефтяная вышка',w:45,st:25,job:'Нефтяник',col:[2.6,2],make:g=>{const wood=0x6b4a2c,beam=0x3a2616,iron=0x3a3d42,oil=0x17130f;
   part(g,new THREE.CylinderGeometry(2.6,2.7,.12,18),0x3d3428,0,.07,0);part(g,new THREE.CylinderGeometry(.9,.95,.2,16),oil,-1,.14,.5);
   for(const x of[-1.7,-.3])for(const z of[-.2,1.2]){const l=part(g,box(.17,3.6,.17),wood,x,1.8,z);l.rotation.z=(x<-1?-1:1)*.17;l.rotation.x=(z<.5?1:-1)*.17}
@@ -1257,7 +1301,7 @@ function addPerson(){
  bake(g,[],true);
 }
 // настоящие размеры моделей [x−,x+,z−,z+]: здания можно ставить стена к стене
-const SIZE={granary:[-2.6,2.6,-2,2.8],oilwell:[-2.7,2.7,-2.7,2.7],house:[-1.7,1.7,-1.5,1.8],lumber:[-3.1,3.5,-3.6,3.1],plot:[-4.1,4.1,-4.1,4.1],mill:[-2.6,2.2,-1.7,1.8],bakery:[-2.3,2.3,-2.2,2.3],coop:[-2.9,2.9,-2.4,2.4],sheep:[-2.9,2.9,-2.4,2.4],fisher:[-2,2,-1.5,1.5],canteen:[-2.6,2.6,-3.8,2.3],hunter:[-1.8,2.4,-1.7,1.6],barn:[-2.9,3.4,-2.9,5.3],warehouse:[-2.8,2.8,-2.3,2.9],quarry:[-4.1,4.2,-4.2,4.3],well:[-1.9,1.9,-1.9,1.9],forge:[-3,3,-2.4,2.6],apiary:[-2.8,2.8,-2.4,2.4],workshop:[-3,3.3,-1.9,1.9],mine:[-3,3.1,-2.9,2.6],armory:[-2.5,2.5,-3.2,2.5],bowyer:[-2.5,2.5,-3.2,2.4],barracks:[-3.8,3.8,-3.6,3.1],townhall:[-5.7,5.7,-5.2,5.2],market:[-3.5,3.5,-2.5,2.5],tower:[-2.2,2.2,-2.2,2.2],pigpen:[-3.3,3.3,-3,2.8],cowpen:[-3.6,3.6,-3.1,3.2],dairy:[-3.7,4,-2.7,3.1],stable:[-3.6,3.6,-2.9,3.2],tavern:[-3.1,3.1,-2.3,4.1],church:[-2.5,2.5,-3.9,3.6],catapult:[-2,2,-2,2.1]};
+const SIZE={granary:[-2.6,4.8,-2,2.8],oilwell:[-2.7,2.7,-2.7,2.7],house:[-1.7,1.7,-1.5,1.8],lumber:[-3.1,3.5,-3.6,3.1],plot:[-4.1,4.1,-4.1,4.1],mill:[-2.6,2.2,-1.7,1.8],bakery:[-2.3,2.3,-2.2,2.3],coop:[-2.9,2.9,-2.4,2.4],sheep:[-2.9,2.9,-2.4,2.4],fisher:[-2,2,-1.5,1.5],canteen:[-2.6,2.6,-3.8,2.3],hunter:[-1.8,2.4,-1.7,1.6],barn:[-2.9,3.4,-2.9,5.3],warehouse:[-2.8,2.8,-2.3,2.9],quarry:[-4.1,4.2,-4.2,4.3],well:[-1.9,1.9,-1.9,1.9],forge:[-3,3,-2.4,2.6],apiary:[-2.8,2.8,-2.4,2.4],workshop:[-3,3.3,-1.9,1.9],mine:[-3,3.1,-2.9,2.6],armory:[-2.5,2.5,-3.2,2.5],bowyer:[-2.5,2.5,-3.2,2.4],barracks:[-3.8,3.8,-3.6,3.1],townhall:[-5.7,5.7,-5.2,5.2],market:[-3.5,3.5,-2.5,2.5],tower:[-2.2,2.2,-2.2,2.2],pigpen:[-3.3,3.3,-3,2.8],cowpen:[-3.6,3.6,-3.1,3.2],dairy:[-3.7,4,-2.7,3.1],stable:[-3.6,3.6,-2.9,3.2],tavern:[-3.1,3.1,-2.3,4.1],church:[-2.5,2.5,-3.9,3.6],catapult:[-2,2,-2,2.1]};
 const rectOf=(type,x,z)=>{const s=SIZE[type]||[-3,3,-2.6,2.6];return[x+s[0],x+s[1],z+s[2],z+s[3]]};
 const inRect=(r,x,z,pad)=>x>r[0]-pad&&x<r[1]+pad&&z>r[2]-pad&&z<r[3]+pad;
 const lineHits=(r,ax,az,bx,bz,pad)=>{for(let i=0;i<=24;i++)if(inRect(r,ax+(bx-ax)*i/24,az+(bz-az)*i/24,pad))return true;return false};
@@ -2390,6 +2434,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
    r.head.rotation.y=Math.sin(p.t*.8)*.045;
    r.head.rotation.x=Math.sin(p.t*1.2)*.018;
   }
+  r.torso.rotation.y=r.armL.rotation.y=r.armR.rotation.y=0;
   if(p.sol)if(walking||p.eat||p.haul)p.sol.pose=null;
   r.legL.rotation.z=r.legR.rotation.z=0;
   if(p.mounted&&p.steed){r.legL.rotation.x=r.legR.rotation.x=-.75;r.legL.rotation.z=-.55;r.legR.rotation.z=.55;r.torso.rotation.x=walking?.14:0;trot(p.steed,p.t*11,walking);p.steed.userData.head.rotation.x=walking?Math.sin(p.t*11)*.08:Math.sin(p.t*1.3)*.05}
@@ -2410,6 +2455,7 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
   else if(p.lj?.s==='bring'){r.armR.rotation.x=-2.6}
   else if(p.qm?.s==='pick'){r.armL.rotation.x=r.armR.rotation.x=-1.3+Math.sin(p.t*6)*.9;r.torso.rotation.x=.2+Math.sin(p.t*6)*.15}
   else if(p.qm?.s==='cart'){r.armL.rotation.x=r.armR.rotation.x=-.9}
+  else if(p.work?.type==='plot'&&p.atWork&&p.scythe?.visible){const q=Math.sin(p.t*3.6);r.armL.rotation.x=r.armR.rotation.x=-.75;r.armL.rotation.y=r.armR.rotation.y=r.torso.rotation.y=q*.75;r.torso.rotation.x=.25}
   else if(p.work?.type==='plot'&&p.atWork){r.armL.rotation.x=r.armR.rotation.x=-.7+Math.sin(p.t*5)*.5;r.torso.rotation.x=.3}
  }
  // Show a cutaway view while residents/workers are inside: walls become translucent.
@@ -2423,6 +2469,10 @@ function loop(now){requestAnimationFrame(loop);const real=Math.min((now-last)/10
  // Крылья крутятся, только пока мельник внутри и есть пшеница; из трубы пекарни идёт дым, пока пекут
  const busy=(b,stock)=>stock&&people.some(p=>p.work===b&&p.atWork&&p.phase==='inside');
  for(const b of builds){const u=b.g.userData;if(u.pump){u.run=(u.run||0)+((busy(b,res.oil<oilCap())?1:0)-(u.run||0))*Math.min(1,dt*2);u.phase=(u.phase||0)+dt*u.run*2.4;u.pump.rotation.z=Math.sin(u.phase)*.26}
+  if(u.loaves)u.loaves.forEach((m,i)=>m.visible=(res.bread||0)>=i+1);
+  if(u.man){const on=u.threshT>0&&!raid&&clock>.27&&clock<.85;if(on)u.threshT-=dt;u.man.visible=u.straw.visible=on;u.heap.visible=res.wheat>=1;u.heap.scale.setScalar(Math.max(.35,Math.min(1,res.wheat/250)));
+   const q=(now*.0028)%1,up=q<.65?q/.65:1-(q-.65)/.35,r=u.man.userData.rig;r.armL.rotation.x=r.armR.rotation.x=-.5-up*1.9;r.torso.rotation.x=.35-up*.35;u.man.userData.tip.rotation.x=up*1.6-.3;
+   u.chaff.forEach((m,i)=>{m.visible=on&&q<.45;const a=i*2.4,d=q*2.2*(.4+(i%4)*.2);m.position.set(4+Math.cos(a)*d,.3+q*2.6*(1-q)*(1+i%3*.4),.9+Math.sin(a)*d)})}
   if(u.sacks){const k=res.wheat>0?Math.max(1,Math.round(res.wheat/grainCap()*12)):0;u.sacks.forEach((a,i)=>a.visible=i<k)}}
  for(const b of builds){const rotor=b.g.userData.millRotor;if(rotor){b.spin=(b.spin||0)+((busy(b,res.wheat>=.25)?1.1:0)-(b.spin||0))*Math.min(1,dt*1.5);rotor.rotation.z=(rotor.rotation.z+dt*b.spin)%(Math.PI*2)}
   const smoke=b.g.userData.smoke;if(smoke){const on=busy(b,res.flour>=.3);smoke.forEach((m,i)=>{const t=(now*.00025+i/4)%1;m.visible=on;m.position.set(1.3+t*.9,5.3+t*2.4,-.9);m.scale.setScalar(.5+t)})}}
